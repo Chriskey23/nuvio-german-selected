@@ -55,6 +55,14 @@ function getAttribute(tag, name) {
   const match = tag.match(new RegExp("\\b" + name + "\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)'|([^\\s>]+))", "i"));
   return match ? match[1] || match[2] || match[3] || "" : "";
 }
+function getMediaFormat(url) {
+  try {
+    const match = new URL(url).pathname.match(/\.(m3u8|mp4|mpd)$/i);
+    return match ? match[1].toLowerCase() : null;
+  } catch {
+    return null;
+  }
+}
 function extractHosters(html, pageUrl, title, seasonNum, episodeNum) {
   const urls = [];
   const isEpisodeRequest = Number(seasonNum) > 0 && Number(episodeNum) > 0;
@@ -94,14 +102,19 @@ function extractHosters(html, pageUrl, title, seasonNum, episodeNum) {
     if (!url) continue;
     url = absoluteUrl(url);
     if (!/^https?:\/\//i.test(url) || /movie2k\.cx|youtube\.com/i.test(url) || urls.some((item) => item.url === url)) continue;
-    const hosterName = cleanHosterName(tag.replace(/<[^>]*>/g, " ").trim(), url);
-    const quality = (tag.match(/alt=["']([^"']*(?:HD|SD|CAM)[^"']*)["']/i) || [])[1] || "Auto";
+    const format = getMediaFormat(url);
+    if (!format) continue;
+    const label = tag.replace(/<[^>]*>/g, " ").trim();
+    const hosterName = cleanHosterName(label, url);
+    const quality = (tag.match(/alt=["']([^"']*(?:HD|SD|CAM)[^"']*)["']/i) || [])[1]
+      || (label.match(/\b(?:2160|1440|1080|720|576|480|360)p?\b/i) || [])[0]
+      || "Auto";
     urls.push({
       name: hosterName ? `Movie2k • ${hosterName}` : "Movie2k",
-      title: `${title}${isEpisodeRequest ? ` S${seasonNum}E${episodeNum}` : ""} • ${hosterName || "Movie2k"}`,
+      title: `${title}${isEpisodeRequest ? ` S${seasonNum}E${episodeNum}` : ""} • Movie2k`,
       url,
-      quality: `${quality} • Hoster`,
-      format: "url",
+      quality,
+      format,
       language: "Deutsch",
       headers: { ...HEADERS, Referer: pageUrl }
     });

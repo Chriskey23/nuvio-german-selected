@@ -44,22 +44,43 @@ async function main() {
     {
       match: "api.themoviedb.org/3/movie/2056785?",
       contentType: "application/json",
-      body: JSON.stringify({ title: "Wildwood" })
+      body: JSON.stringify({ title: "Die Odyssee" })
     },
     {
       match: "movie2k.cx/search?",
-      body: '<h2><a href="/stream/wildwood-2026-dHQyMDU2Nzg1LTAwODZjZT">Wildwood</a></h2>'
+      body: '<h2><a href="/stream/die-odyssee--dHQzMzc2NDI1OC0wMDg2Y2">Die Odyssee</a></h2>'
     },
     {
-      match: "/stream/wildwood-2026-dHQyMDU2Nzg1LTAwODZjZT",
-      body: `<h1>Wildwood</h1><div id="tablemoviesindex2"><a href="#" onclick="return loadMirror('https://voe.sx/e/wildwood')">VOE</a></div>`
+      match: "/stream/die-odyssee--dHQzMzc2NDI1OC0wMDg2Y2",
+      body: `<h1>Die Odyssee</h1><div id="tablemoviesindex2"><a href="#" onclick="return loadMirror('https://voe.sx/e/die-odyssee')">VOE</a></div>`
     }
   ]);
   const movie2kMovie = await require("./providers/movie2k").getStreams(2056785, "movie");
-  assert.equal(movie2kMovie.length, 1, "Movie2k should extract film mirror URLs");
-  assert.equal(movie2kMovie[0].url, "https://voe.sx/e/wildwood");
-  assert.equal(movie2kMovie[0].format, "url");
-  assert.notEqual(movie2kMovie[0].quality, "Auto • Website");
+  assert.deepEqual(movie2kMovie, [], "Movie2k must not return a hoster webpage as a playable film stream");
+
+  installFetch([
+    {
+      match: "api.themoviedb.org/3/movie/2056785?",
+      contentType: "application/json",
+      body: JSON.stringify({ title: "Die Odyssee" })
+    },
+    {
+      match: "movie2k.cx/search?",
+      body: '<h2><a href="/stream/die-odyssee--dHQzMzc2NDI1OC0wMDg2Y2">Die Odyssee</a></h2>'
+    },
+    {
+      match: "/stream/die-odyssee--dHQzMzc2NDI1OC0wMDg2Y2",
+      body: `<h1>Die Odyssee</h1><div id="tablemoviesindex2">
+        <a href="#" onclick="return loadMirror('https://voe.sx/e/die-odyssee')">VOE</a>
+        <a href="#" onclick="return loadMirror('https://cdn.example/die-odyssee-1080p.mp4?token=abc')">1080p</a>
+      </div>`
+    }
+  ]);
+  const movie2kDirect = await require("./providers/movie2k").getStreams(2056785, "movie");
+  assert.equal(movie2kDirect.length, 1, "Movie2k should retain only direct media links");
+  assert.equal(movie2kDirect[0].url, "https://cdn.example/die-odyssee-1080p.mp4?token=abc");
+  assert.equal(movie2kDirect[0].format, "mp4");
+  assert.equal(movie2kDirect[0].quality, "1080p");
 
   const encodeEpisodeId = (season, episode) => Buffer.from(`tt26545992-s${season}e${episode}-`).toString("base64").replace(/=+$/, "");
   const seriesCalls = installFetch([
@@ -75,13 +96,13 @@ async function main() {
     {
       match: "/stream/lanterns-2026-dHQyNjU0NTk5Mi0wMDg2Y2?type=tv&lang=de",
       body: `<h1>Lanterns</h1>
-        <table data-episode-id="${encodeEpisodeId(3, 8)}"><div id="tablemoviesindex2"><a href="#" onclick="return loadMirror('https://voe.sx/e/lanterns-s03e08')">VOE</a></div></table>
-        <table data-episode-id="${encodeEpisodeId(3, 9)}"><div id="tablemoviesindex2"><a href="#" onclick="return loadMirror('https://voe.sx/e/lanterns-s03e09')">VOE</a></div></table>`
+        <table data-episode-id="${encodeEpisodeId(3, 8)}"><div id="tablemoviesindex2"><a href="#" onclick="return loadMirror('https://cdn.example/lanterns-s03e08.m3u8')">HLS</a></div></table>
+        <table data-episode-id="${encodeEpisodeId(3, 9)}"><div id="tablemoviesindex2"><a href="#" onclick="return loadMirror('https://cdn.example/lanterns-s03e09.m3u8')">HLS</a></div></table>`
     }
   ]);
   const movie2kSeries = await require("./providers/movie2k").getStreams(26545992, "tv", 3, 9);
   assert.equal(movie2kSeries.length, 1, "Movie2k should select only the requested episode mirrors");
-  assert.equal(movie2kSeries[0].url, "https://voe.sx/e/lanterns-s03e09");
+  assert.equal(movie2kSeries[0].url, "https://cdn.example/lanterns-s03e09.m3u8");
   assert.ok(seriesCalls.some((url) => url.includes("?type=tv&lang=de")));
   const missingMovie2kEpisode = await require("./providers/movie2k").getStreams(26545992, "tv", 3, 10);
   assert.deepEqual(missingMovie2kEpisode, [], "Movie2k should return no sources when the requested episode is absent");
