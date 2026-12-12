@@ -21,7 +21,8 @@ function matchingSeries(html, title) {
   while ((m = re.exec(html)) !== null) {
     const text = (m[2].replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim()
       || (m[0].match(/title=["']([^"']+)/i) || [])[1] || "");
-    if (text.toLowerCase().replace(/[^a-z0-9]/g, "").includes(wanted)) {
+    const searchable = `${text} ${m[1]}`.toLowerCase().replace(/[^a-z0-9]/g, "");
+    if (searchable.includes(wanted)) {
       matches.push(absoluteUrl(m[1]));
     }
   }

@@ -25,20 +25,20 @@ async function main() {
     },
     {
       match: "/andere-serien",
-      body: '<a href="serie/My-Hero-Academia" title="My Hero Academia">My Hero Academia</a>'
+      body: '<a href="serie/Boku-no-Hero-Academia-My-Hero-Academia" title="Boku no Hero Academia">Boku no Hero Academia</a>'
     },
     {
-      match: "/serie/My-Hero-Academia/3/de",
-      body: '<a href="/serie/My-Hero-Academia/3/9-the-encounter/de">Episode 9</a>'
+      match: "/serie/Boku-no-Hero-Academia-My-Hero-Academia/3/de",
+      body: '<a href="https://bs.cine.to/serie/Boku-no-Hero-Academia-My-Hero-Academia/3/9-All-for-One/de">Episode 9: All for One</a>'
     },
     {
-      match: "/serie/My-Hero-Academia/3/9-the-encounter/de",
+      match: "/serie/Boku-no-Hero-Academia-My-Hero-Academia/3/9-All-for-One/de",
       body: '<iframe src="https://player.example/embed/episode"></iframe>'
     }
   ]);
   const burningSeries = await require("./providers/burningseries").getStreams(30984, "tv", 3, 9);
   assert.deepEqual(burningSeries, [], "BurningSeries must not advertise an HTML episode or embed page as playable media");
-  assert.ok(calls.some((url) => url.includes("/serie/My-Hero-Academia/3/9-the-encounter/de")));
+  assert.ok(calls.some((url) => url.includes("/serie/Boku-no-Hero-Academia-My-Hero-Academia/3/9-All-for-One/de")));
 
   installFetch([
     {

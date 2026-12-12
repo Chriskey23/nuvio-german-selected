@@ -49,7 +49,7 @@
       "id": "burningseries",
       "name": "BurningSeries",
       "supportedTypes": ["tv"],
-      "version": "1.0.1",
+      "version": "1.0.2",
       "filename": "providers/burningseries.js",
       "src": "./providers/burningseries.js"
     },
