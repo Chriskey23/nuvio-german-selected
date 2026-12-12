@@ -12,6 +12,27 @@ async function getTitle(tmdbId, mediaType) {
 function normalized(value) {
   return String(value || "").toLowerCase().replace(/[^a-z0-9]/g, "");
 }
+function normalizeStreamUrl(value) {
+  if (typeof value !== "string" || !value.trim()) return null;
+  try {
+    const url = new URL(value.replace(/&amp;/gi, "&"), BASE);
+    if (url.protocol !== "http:" && url.protocol !== "https:") return null;
+    url.hash = "";
+    return url.href;
+  } catch {
+    return null;
+  }
+}
+function getMediaFormat(value) {
+  let pathname;
+  try {
+    pathname = new URL(value).pathname;
+  } catch {
+    return null;
+  }
+  const match = pathname.match(/\.(m3u8|mp4|mpd)$/i);
+  return match ? match[1].toLowerCase() : null;
+}
 async function getStreams(tmdbId, mediaType, seasonNum, episodeNum) {
   try {
     const type = mediaType === "tv" || mediaType === "series" ? "tvseries" : "movies";
@@ -31,24 +52,26 @@ async function getStreams(tmdbId, mediaType, seasonNum, episodeNum) {
     if (!watch.ok) throw new Error(`Watch endpoint returned ${watch.status}`);
     const watchData = await watch.json();
     const streams = Array.isArray(watchData.streams) ? watchData.streams : [];
-    const urls = streams.filter((stream) => {
-      if (!stream.stream) return false;
-      return !seasonNum || (Number(stream.s) === Number(seasonNum) && Number(stream.e) === Number(episodeNum));
-    });
-    return urls.map((stream) => {
-      let url = stream.stream;
-      if (url.startsWith("//")) url = `https:${url}`;
-      else if (url.startsWith("/")) url = `${BASE}${url}`;
-      return {
+    const seen = new Set();
+    const results = [];
+    for (const stream of streams) {
+      if (seasonNum && (Number(stream.s) !== Number(seasonNum) || Number(stream.e) !== Number(episodeNum))) continue;
+      const url = normalizeStreamUrl(stream.stream);
+      if (!url) continue;
+      const format = getMediaFormat(url);
+      if (!format || seen.has(url)) continue;
+      seen.add(url);
+      results.push({
         name: `KKiste • ${stream.hoster || "Stream"}`,
         title: `${title}${seasonNum ? ` S${seasonNum}E${episodeNum}` : ""} • KKiste`,
         url,
         quality: stream.release || "Auto • Link",
-        format: /\.(m3u8|mp4)(?:\?|$)/i.test(url) ? (url.includes(".m3u8") ? "m3u8" : "mp4") : "url",
+        format,
         language: watchData.lang === "3" ? "Englisch" : "Deutsch",
         headers: { ...HEADERS, Referer: browseUrl }
-      };
-    });
+      });
+    }
+    return results;
   } catch (error) {
     console.log(`[KKiste] ${error.message}`);
     return [];

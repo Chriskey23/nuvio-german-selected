@@ -153,7 +153,7 @@
       "id": "kkiste",
       "name": "Kkiste",
       "supportedTypes": ["movie", "tv"],
-      "version": "1.0.0",
+      "version": "1.0.1",
       "filename": "providers/kkiste.js",
       "src": "./providers/kkiste.js"
     },

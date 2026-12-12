@@ -199,6 +199,63 @@ async function main() {
   assert.deepEqual(await require("./providers/getmoviez").getStreams(2056785, "movie"), [],
     "GetMoviez must not return hoster pages or title pages as playable streams");
 
+  installFetch([
+    {
+      match: "api.themoviedb.org/3/movie/12345?",
+      contentType: "application/json",
+      body: JSON.stringify({ title: "Die Odyssee" })
+    },
+    {
+      match: "kkiste.eu/data/browse/",
+      contentType: "application/json",
+      body: JSON.stringify({ movies: [{ _id: "movie-123", title: "Die Odyssee" }] })
+    },
+    {
+      match: "kkiste.eu/data/watch/?_id=movie-123",
+      contentType: "application/json",
+      body: JSON.stringify({
+        lang: "2",
+        streams: [
+          { stream: "https://cdn.example/odyssey-1080p.mp4", hoster: "CDN", release: "1080p" },
+          { stream: "https://cdn.example/odyssey-1080p.mp4#duplicate", hoster: "CDN", release: "1080p" },
+          { stream: "https://voe.sx/e/odyssey", hoster: "VOE", release: "HD" },
+          { stream: "javascript:alert(1)", hoster: "Invalid", release: "HD" }
+        ]
+      })
+    }
+  ]);
+  const kkiste = await require("./providers/kkiste").getStreams(12345, "movie");
+  assert.equal(kkiste.length, 1, "Kkiste must deduplicate identical media URLs and omit non-media links");
+  assert.equal(kkiste[0].url, "https://cdn.example/odyssey-1080p.mp4");
+  assert.equal(kkiste[0].format, "mp4");
+
+  installFetch([
+    {
+      match: "api.themoviedb.org/3/tv/30984?",
+      contentType: "application/json",
+      body: JSON.stringify({ name: "My Hero Academia" })
+    },
+    {
+      match: "kkiste.eu/data/browse/",
+      contentType: "application/json",
+      body: JSON.stringify({ movies: [{ _id: "series-123", title: "My Hero Academia" }] })
+    },
+    {
+      match: "kkiste.eu/data/watch/?_id=series-123",
+      contentType: "application/json",
+      body: JSON.stringify({
+        streams: [
+          { stream: "https://cdn.example/s03e08.m3u8", s: 3, e: 8 },
+          { stream: "https://cdn.example/s03e09.m3u8", s: 3, e: 9 },
+          { stream: "https://cdn.example/s03e10.m3u8", s: 3, e: 10 }
+        ]
+      })
+    }
+  ]);
+  const kkisteEpisode = await require("./providers/kkiste").getStreams(30984, "tv", 3, 9);
+  assert.equal(kkisteEpisode.length, 1, "Kkiste should return only the requested episode");
+  assert.equal(kkisteEpisode[0].url, "https://cdn.example/s03e09.m3u8");
+
   const streamUrl = "https://cdn.example/episode.m3u8";
   installFetch([
     {
