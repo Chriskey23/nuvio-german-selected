@@ -7,7 +7,7 @@ Gefiltertes Provider-Paket mit ausschließlich deutschen Film- und Serienangebot
 Nach dem Upload auf GitHub:
 
 ```text
-https://raw.githubusercontent.com/<GITHUB-BENUTZER>/<REPOSITORY>/main/manifest.json
+[https://raw.githubusercontent.com/<GITHUB-BENUTZER>/<REPOSITORY>/main/manifest.json](https://raw.githubusercontent.com/Chriskey23/nuvio-german-selected/refs/heads/main/manifest.json)
 ```
 
 ## Enthaltene Provider
