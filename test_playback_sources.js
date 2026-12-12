@@ -58,6 +58,28 @@ async function main() {
   const movie2k = await require("./providers/movie2k").getStreams(30984, "tv", 3, 9);
   assert.deepEqual(movie2k, [], "Movie2k must not advertise an HTML episode or embed page as playable media");
 
+  installFetch([
+    {
+      match: "api.themoviedb.org/3/tv/30984?",
+      contentType: "application/json",
+      body: JSON.stringify({ name: "My Hero Academia" })
+    },
+    {
+      match: "animetoast.cc/?s=",
+      body: '<a href="/anime/my-hero-academia">My Hero Academia</a>'
+    },
+    {
+      match: "/anime/my-hero-academia",
+      body: '<a href="/episode/my-hero-academia-episode-9">Episode 9</a>'
+    },
+    {
+      match: "/episode/my-hero-academia-episode-9",
+      body: '<iframe src="https://player.example/embed/episode"></iframe>'
+    }
+  ]);
+  const animeToast = await require("./providers/animetoast").getStreams(30984, "tv", 3, 9);
+  assert.deepEqual(animeToast, [], "AnimeToast must not advertise an HTML page or hoster embed as playable media");
+
   const streamUrl = "https://cdn.example/episode.m3u8";
   installFetch([
     {

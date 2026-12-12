@@ -33,19 +33,18 @@ function findPages(html) {
 }
 function playableLinks(html, pageUrl, title) {
   const urls = [];
-  const re = /https?:\/\/[^"'\\\s<>]+?\.(?:m3u8|mp4|mpd)(?:\?[^"'\\\s<>]*)?|<(?:iframe|source)\b[^>]*(?:src|data-src)=["']([^"']+)["']/gi;
+  const re = /https?:\/\/[^"'\\\s<>]+?\.(?:m3u8|mp4|mpd)(?:[?#][^"'\\\s<>]*)?/gi;
   let match;
   while ((match = re.exec(html)) !== null) {
-    const url = absoluteUrl(match[1] || match[0]);
+    const url = match[0];
     if (url && !/youtube\.com/i.test(url) && !urls.includes(url)) urls.push(url);
   }
-  if (!urls.length && pageUrl) urls.push(pageUrl);
   return urls.map((url) => ({
     name: "AnimeToast",
     title: `${title} • AnimeToast`,
     url,
-    quality: /\.(m3u8|mp4|mpd)(?:\?|$)/i.test(url) ? "Auto • Stream" : "Auto • Website",
-    format: /\.m3u8(?:\?|$)/i.test(url) ? "m3u8" : /\.mp4(?:\?|$)/i.test(url) ? "mp4" : "url",
+    quality: "Auto • Stream",
+    format: /\.m3u8(?:[?#]|$)/i.test(url) ? "m3u8" : /\.mpd(?:[?#]|$)/i.test(url) ? "mpd" : "mp4",
     language: "Deutsch",
     headers: { ...HEADERS, Referer: pageUrl || BASE }
   }));
