@@ -105,7 +105,7 @@
       "id": "filmo",
       "name": "Filmo",
       "supportedTypes": ["movie"],
-      "version": "1.0.0",
+      "version": "1.0.1",
       "filename": "providers/filmo.js",
       "src": "./providers/filmo.js"
     },
@@ -121,7 +121,7 @@
       "id": "megakino",
       "name": "MegaKino",
       "supportedTypes": ["movie", "tv"],
-      "version": "1.0.0",
+      "version": "1.0.1",
       "filename": "providers/megakino.js",
       "src": "./providers/megakino.js"
     },

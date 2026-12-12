@@ -104,6 +104,30 @@ async function main() {
   assert.equal(firestream[0].url, "https://firestream.to/playback/1Jn0I3Idq-q0vXB5D-YpUsDF-swEJQkpc2wFpgw2Tzg/hd/video.m3u8");
   assert.equal(firestream[0].format, "m3u8");
 
+  installFetch([
+    { match: "api.themoviedb.org/3/movie/2056785?", contentType: "application/json", body: JSON.stringify({ title: "Die Odyssee" }) },
+    { match: "filmo.to/search?q=", body: '<a href="/movies/die-odyssee">Die Odyssee</a>' },
+    { match: "filmo.to/movies/die-odyssee", body: '<div class="provider-chip" data-p="payload-a"></div><div class="provider-chip" data-p="payload-b"></div>' },
+    { match: "filmo.to/n/resolved-a", body: '<script>var file="https://cdn.example/die-odyssee-1080p.m3u8"</script>' },
+    { match: "filmo.to/n", contentType: "application/json", body: JSON.stringify({ x: "resolved-a" }) }
+  ]);
+  const filmoStreams = await require("./providers/filmo").getStreams(2056785, "movie");
+  assert.equal(filmoStreams.length, 1, "Filmo should return an extracted direct media URL");
+  assert.equal(filmoStreams[0].url, "https://cdn.example/die-odyssee-1080p.m3u8");
+  assert.equal(filmoStreams[0].format, "m3u8");
+
+  installFetch([
+    { match: "api.themoviedb.org/3/movie/2056785?", contentType: "application/json", body: JSON.stringify({ title: "Die Odyssee" }) },
+    { match: "megakino32.com/index.php?yg=token", body: "token" },
+    { match: "megakino32.com/die-odyssee.html", body: '<iframe src="https://cdn.example/embed/die-odyssee"></iframe>' },
+    { match: "cdn.example/embed/die-odyssee", body: '<script>const file="https://cdn.example/die-odyssee-1080p.mp4"</script>' },
+    { match: "megakino32.com/", body: '<a href="/die-odyssee.html">Die Odyssee</a>' }
+  ]);
+  const megakinoStreams = await require("./providers/megakino").getStreams(2056785, "movie");
+  assert.equal(megakinoStreams.length, 1, "MegaKino should extract direct media from its embed");
+  assert.equal(megakinoStreams[0].url, "https://cdn.example/die-odyssee-1080p.mp4");
+  assert.equal(megakinoStreams[0].format, "mp4");
+
   const encodeEpisodeId = (season, episode) => Buffer.from(`tt26545992-s${season}e${episode}-`).toString("base64").replace(/=+$/, "");
   const seriesCalls = installFetch([
     {

@@ -13,6 +13,24 @@ function absoluteUrl(url) {
   if (/^https?:\/\//i.test(url)) return url;
   return `${BASE}${url.startsWith("/") ? "" : "/"}${url}`;
 }
+function getMediaFormat(url) {
+  try {
+    const pathname = new URL(url).pathname;
+    if (/\.m3u8$/i.test(pathname)) return "m3u8";
+    if (/\.mp4$/i.test(pathname)) return "mp4";
+    if (/\.mpd$/i.test(pathname)) return "mpd";
+  } catch {}
+  return null;
+}
+function findDirectMedia(html, baseUrl) {
+  const matches = html.match(/https?:\/\/[^"'\s<>]+|\/[^"'\s<>]+/gi) || [];
+  for (const candidate of matches) {
+    const escaped = candidate.replace(/\\\\u0026/g, "&").replace(/&amp;/g, "&");
+    const url = absoluteUrl(escaped);
+    if (getMediaFormat(url)) return url;
+  }
+  return null;
+}
 function moviePages(html, title) {
   const wanted = title.toLowerCase().replace(/[^a-z0-9]/g, "");
   const results = [];
@@ -45,7 +63,11 @@ async function resolveProvider(payload, cookies, movieUrl) {
     headers: { ...HEADERS, Referer: movieUrl },
     redirect: "follow"
   });
-  return embed.url || `${BASE}/n/${encodeURIComponent(data.x)}`;
+  const resolvedUrl = embed.url && /^https?:\/\//i.test(embed.url) ? embed.url : `${BASE}/n/${encodeURIComponent(data.x)}`;
+  const format = getMediaFormat(resolvedUrl);
+  if (format) return resolvedUrl;
+  const html = await embed.text();
+  return findDirectMedia(html, resolvedUrl) || null;
 }
 async function getStreams(tmdbId, mediaType) {
   if (mediaType !== "movie" && mediaType !== "film") return [];
@@ -72,18 +94,18 @@ async function getStreams(tmdbId, mediaType) {
     const urls = [];
     for (const payload of payloads.slice(0, 5)) {
       try {
-        urls.push(await resolveProvider(payload, cookies, pageUrl));
+        const resolved = await resolveProvider(payload, cookies, pageUrl);
+        if (resolved) urls.push(resolved);
       } catch (error) {
         console.log(`[Filmo] Provider link skipped: ${error.message}`);
       }
     }
-    if (!urls.length) urls.push(pageUrl);
-    return urls.map((url) => ({
+    return urls.filter((url, index) => urls.indexOf(url) === index).map((url) => ({
       name: "Filmo",
       title: `${title} • Filmo`,
       url,
-      quality: "Auto • Link",
-      format: "url",
+      quality: `Auto • ${getMediaFormat(url).toUpperCase()}`,
+      format: getMediaFormat(url),
       language: "Deutsch",
       headers: { ...HEADERS, Referer: pageUrl }
     }));

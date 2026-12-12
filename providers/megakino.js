@@ -34,6 +34,23 @@ function getHosterName(url) {
   if (url.includes("dood")) return "Doodstream HD";
   return "Hoster Stream HD";
 }
+function getMediaFormat(url) {
+  try {
+    const pathname = new URL(url).pathname;
+    if (/\.m3u8$/i.test(pathname)) return "m3u8";
+    if (/\.mp4$/i.test(pathname)) return "mp4";
+    if (/\.mpd$/i.test(pathname)) return "mpd";
+  } catch {}
+  return null;
+}
+function findDirectMedia(html) {
+  const matches = html.match(/https?:\/\/[^"'\s<>]+|\/[^"'\s<>]+/gi) || [];
+  for (const candidate of matches) {
+    const url = candidate.replace(/\\\\u0026/g, "&").replace(/&amp;/g, "&");
+    if (getMediaFormat(url)) return url;
+  }
+  return null;
+}
 function getStreams(tmdbId, mediaType) {
   return getTmdbTitle(tmdbId, mediaType).then((title) => {
     if (!title) return [];
@@ -54,25 +71,52 @@ function getStreams(tmdbId, mediaType) {
           const streams = [];
           const iframeMatches = movieHtml.match(/<iframe[^>]+(?:src|data-src)=["']([^"']+)["']/gi);
           if (iframeMatches) {
-            iframeMatches.forEach((iframeTag) => {
+            return Promise.all(iframeMatches.map(async (iframeTag) => {
               const srcMatch = iframeTag.match(/(?:src|data-src)=["']([^"']+)["']/i);
               if (srcMatch && srcMatch[1] && !srcMatch[1].includes("youtube.com")) {
-                const hoster = getHosterName(srcMatch[1]);
-                streams.push({
-                  name: `Megakino \u2022 ${hoster}`,
-                  title: `${title} \u2022 Deutsch 1080p`,
-                  url: srcMatch[1],
-                  quality: "Auto • HLS",
-                  format: "m3u8",
-                  language: "Deutsch",
-                  headers: {
-                    "User-Agent": HEADERS["User-Agent"],
-                    "Referer": moviePageUrl,
-                    "Cookie": cookie
-                  }
-                });
+                let sourceUrl = srcMatch[1];
+                if (sourceUrl.startsWith("//")) sourceUrl = "https:" + sourceUrl;
+                else if (sourceUrl.startsWith("/")) sourceUrl = "https://megakino32.com" + sourceUrl;
+                const format = getMediaFormat(sourceUrl);
+                if (format) {
+                  streams.push({
+                    name: `Megakino \u2022 ${getHosterName(sourceUrl)}`,
+                    title: `${title} \u2022 Deutsch`,
+                    url: sourceUrl,
+                    quality: `Auto • ${format.toUpperCase()}`,
+                    format,
+                    language: "Deutsch",
+                    headers: {
+                      "User-Agent": HEADERS["User-Agent"],
+                      "Referer": moviePageUrl,
+                      "Cookie": cookie
+                    }
+                  });
+                  return;
+                }
+                try {
+                  const embedRes = await fetch(sourceUrl, { headers: { ...reqHeaders, Referer: moviePageUrl } });
+                  const directUrl = getMediaFormat(embedRes.url) ? embedRes.url : findDirectMedia(await embedRes.text());
+                  if (!directUrl) return;
+                  const directFormat = getMediaFormat(directUrl);
+                  streams.push({
+                    name: `Megakino \u2022 ${getHosterName(sourceUrl)}`,
+                    title: `${title} • Deutsch`,
+                    url: directUrl,
+                    quality: `Auto • ${directFormat.toUpperCase()}`,
+                    format: directFormat,
+                    language: "Deutsch",
+                    headers: {
+                      "User-Agent": HEADERS["User-Agent"],
+                      "Referer": sourceUrl,
+                      "Cookie": cookie
+                    }
+                  });
+                } catch (err) {
+                  console.log("[Megakino] Embed skipped: " + err.message);
+                }
               }
-            });
+            })).then(() => streams);
           }
           return streams;
         });
