@@ -1,6 +1,6 @@
 {
   "name": "German Providers",
-  "version": "2.7.0",
+  "version": "3.0.0",
   "description": "Ausgewählte deutsche Nuvio-Provider",
   "author": "GermanProviders",
   "icon": "https://raw.githubusercontent.com/Bnyro/GermanProviders/master/icon.png",
@@ -14,6 +14,14 @@
       "src": "./providers/aniworld.js"
     },
     {
+      "id": "animeloads",
+      "name": "AnimeLoads",
+      "supportedTypes": ["tv"],
+      "version": "1.0.0",
+      "filename": "providers/animeloads.js",
+      "src": "./providers/animeloads.js"
+    },
+    {
       "id": "serienstream",
       "name": "SerienStream",
       "supportedTypes": ["tv"],
@@ -22,36 +30,28 @@
       "src": "./providers/serienstream.js"
     },
     {
-      "id": "einschalten",
-      "name": "Einschalten",
-      "supportedTypes": ["movie"],
-      "version": "1.1.0",
-      "filename": "providers/einschaltenin.js",
-      "src": "./providers/einschaltenin.js"
+      "id": "animetoast",
+      "name": "AnimeToast",
+      "supportedTypes": ["tv", "movie"],
+      "version": "1.0.0",
+      "filename": "providers/animetoast.js",
+      "src": "./providers/animetoast.js"
     },
     {
-      "id": "filmpalast",
-      "name": "FilmPalast",
-      "supportedTypes": ["movie"],
-      "version": "1.3.0",
-      "filename": "providers/filmpalast.js",
-      "src": "./providers/filmpalast.js"
+      "id": "animebase",
+      "name": "AnimeBase",
+      "supportedTypes": ["tv"],
+      "version": "1.0.0",
+      "filename": "providers/animebase.js",
+      "src": "./providers/animebase.js"
     },
     {
-      "id": "kinoger",
-      "name": "KinoGer",
-      "supportedTypes": ["movie", "tv"],
-      "version": "1.3.0",
-      "filename": "providers/kinoger.js",
-      "src": "./providers/kinoger.js"
-    },
-    {
-      "id": "kinoking",
-      "name": "KinoKing",
-      "supportedTypes": ["movie", "tv"],
-      "version": "1.1.0",
-      "filename": "providers/kinoking.js",
-      "src": "./providers/kinoking.js"
+      "id": "burningseries",
+      "name": "BurningSeries",
+      "supportedTypes": ["tv"],
+      "version": "1.0.0",
+      "filename": "providers/burningseries.js",
+      "src": "./providers/burningseries.js"
     },
     {
       "id": "moflix",
@@ -62,6 +62,62 @@
       "src": "./providers/moflix.js"
     },
     {
+      "id": "kinoger",
+      "name": "KinoGer",
+      "supportedTypes": ["movie", "tv"],
+      "version": "1.3.0",
+      "filename": "providers/kinoger.js",
+      "src": "./providers/kinoger.js"
+    },
+    {
+      "id": "movie2k",
+      "name": "Movie2k",
+      "supportedTypes": ["movie", "tv"],
+      "version": "1.0.0",
+      "filename": "providers/movie2k.js",
+      "src": "./providers/movie2k.js"
+    },
+    {
+      "id": "filmpalast",
+      "name": "FilmPalast",
+      "supportedTypes": ["movie"],
+      "version": "1.3.0",
+      "filename": "providers/filmpalast.js",
+      "src": "./providers/filmpalast.js"
+    },
+    {
+      "id": "kinoking",
+      "name": "KinoKing",
+      "supportedTypes": ["movie", "tv"],
+      "version": "1.1.0",
+      "filename": "providers/kinoking.js",
+      "src": "./providers/kinoking.js"
+    },
+    {
+      "id": "flixfilmplus",
+      "name": "FlixFilmPlus",
+      "supportedTypes": ["movie", "tv"],
+      "version": "1.0.0",
+      "filename": "providers/flixfilmplus.js",
+      "src": "./providers/flixfilmplus.js"
+    },
+    {
+      "id": "filmo",
+      "name": "Filmo",
+      "supportedTypes": ["movie"],
+      "version": "1.0.0",
+      "filename": "providers/filmo.js",
+      "src": "./providers/filmo.js"
+    },
+    {
+      "id": "aether",
+      "name": "Aether",
+      "supportedTypes": ["movie", "tv"],
+      "version": "1.0.0",
+      "filename": "providers/aether.js",
+      "src": "./providers/aether.js"
+    },
+    {
       "id": "megakino",
       "name": "MegaKino",
       "supportedTypes": ["movie", "tv"],
@@ -70,12 +126,52 @@
       "src": "./providers/megakino.js"
     },
     {
+      "id": "streamkiste",
+      "name": "StreamKiste",
+      "supportedTypes": ["movie", "tv"],
+      "version": "1.0.0",
+      "filename": "providers/streamkiste.js",
+      "src": "./providers/streamkiste.js"
+    },
+    {
+      "id": "einschalten",
+      "name": "Einschalten",
+      "supportedTypes": ["movie"],
+      "version": "1.1.0",
+      "filename": "providers/einschaltenin.js",
+      "src": "./providers/einschaltenin.js"
+    },
+    {
+      "id": "cine",
+      "name": "Cine",
+      "supportedTypes": ["movie"],
+      "version": "1.0.0",
+      "filename": "providers/cine.js",
+      "src": "./providers/cine.js"
+    },
+    {
+      "id": "kkiste",
+      "name": "Kkiste",
+      "supportedTypes": ["movie", "tv"],
+      "version": "1.0.0",
+      "filename": "providers/kkiste.js",
+      "src": "./providers/kkiste.js"
+    },
+    {
       "id": "xcine",
       "name": "Xcine",
       "supportedTypes": ["movie", "tv"],
       "version": "1.2.0",
       "filename": "providers/xcine.js",
       "src": "./providers/xcine.js"
+    },
+    {
+      "id": "getmoviez",
+      "name": "GetMoviez",
+      "supportedTypes": ["movie", "tv"],
+      "version": "1.0.0",
+      "filename": "providers/getmoviez.js",
+      "src": "./providers/getmoviez.js"
     }
   ]
 }

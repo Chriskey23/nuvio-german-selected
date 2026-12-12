@@ -1,6 +1,6 @@
 # German Providers for Nuvio
 
-Gefiltertes Provider-Paket mit ausschließlich deutschen Film- und Serienangeboten aus der gewünschten Liste.
+Nuvio-Provider für die angefragten deutschsprachigen Anime-, Film- und Serienquellen.
 
 ## Manifest URL
 
@@ -12,24 +12,16 @@ https://raw.githubusercontent.com/Chriskey23/nuvio-german-selected/refs/heads/ma
 
 ## Enthaltene Provider
 
-- AniWorld
-- SerienStream
-- Einschalten
-- FilmPalast
-- KinoGer
-- KinoKing
-- Moflix
-- MegaKino
-- Xcine
-
-Nicht enthalten sind Anbieter, für die keine funktionsfähige Implementierung in der verwendeten Vorlage verfügbar war.
+AniWorld, AnimeLoads, SerienStream, AnimeToast, AnimeBase, BurningSeries,
+Moflix, KinoGer, Movie2k, FilmPalast, KinoKing, FlixFilmPlus, Filmo, Aether,
+MegaKino, StreamKiste, Einschalten, Cine, Kkiste, Xcine und GetMoviez.
 
 ## Installation
 
-1. GitHub-Repository anlegen und den Inhalt dieses Ordners hochladen.
-2. In Nuvio die rohe `manifest.json`-URL einfügen.
+1. In Nuvio die rohe `manifest.json`-URL einfügen.
 
 ## Hinweise
 
-- Die Provider-Abfrage läuft über TMDB-Titelinformationen.
-- Domains können sich ändern; MegaKino und Xcine sind in den Implementierungen auf die angegebenen Wunsch-Domains aktualisiert.
+- Die Provider-Abfrage läuft überwiegend über TMDB-Titelinformationen.
+- Die neuen Provider wurden statisch geprüft, aber nicht live gegen ihre Websites getestet. Suchpfade und Player-Markup können sich ändern; bitte die Laufzeit in Nuvio prüfen.
+- Domains können sich ändern; MegaKino und Xcine sind auf die angegebenen Domains eingestellt.
