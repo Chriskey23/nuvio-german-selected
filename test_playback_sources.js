@@ -42,21 +42,49 @@ async function main() {
 
   installFetch([
     {
-      match: "api.themoviedb.org/3/tv/30984?",
+      match: "api.themoviedb.org/3/movie/2056785?",
       contentType: "application/json",
-      body: JSON.stringify({ name: "My Hero Academia" })
+      body: JSON.stringify({ title: "Wildwood" })
     },
     {
       match: "movie2k.cx/search?",
-      body: '<h2><a href="/stream/my-hero-academia-2016">My Hero Academia</a></h2>'
+      body: '<h2><a href="/stream/wildwood-2026-dHQyMDU2Nzg1LTAwODZjZT">Wildwood</a></h2>'
     },
     {
-      match: "/stream/my-hero-academia-2016",
-      body: '<iframe src="https://player.example/embed/episode"></iframe>'
+      match: "/stream/wildwood-2026-dHQyMDU2Nzg1LTAwODZjZT",
+      body: `<h1>Wildwood</h1><div id="tablemoviesindex2"><a href="#" onclick="return loadMirror('https://voe.sx/e/wildwood')">VOE</a></div>`
     }
   ]);
-  const movie2k = await require("./providers/movie2k").getStreams(30984, "tv", 3, 9);
-  assert.deepEqual(movie2k, [], "Movie2k must not advertise an HTML episode or embed page as playable media");
+  const movie2kMovie = await require("./providers/movie2k").getStreams(2056785, "movie");
+  assert.equal(movie2kMovie.length, 1, "Movie2k should extract film mirror URLs");
+  assert.equal(movie2kMovie[0].url, "https://voe.sx/e/wildwood");
+  assert.equal(movie2kMovie[0].format, "url");
+  assert.notEqual(movie2kMovie[0].quality, "Auto • Website");
+
+  const encodeEpisodeId = (season, episode) => Buffer.from(`tt26545992-s${season}e${episode}-`).toString("base64").replace(/=+$/, "");
+  const seriesCalls = installFetch([
+    {
+      match: "api.themoviedb.org/3/tv/26545992?",
+      contentType: "application/json",
+      body: JSON.stringify({ name: "Lanterns" })
+    },
+    {
+      match: "movie2k.cx/search?",
+      body: '<h2><a href="/stream/lanterns-2026-dHQyNjU0NTk5Mi0wMDg2Y2?type=tv&amp;lang=de">Lanterns</a></h2>'
+    },
+    {
+      match: "/stream/lanterns-2026-dHQyNjU0NTk5Mi0wMDg2Y2?type=tv&lang=de",
+      body: `<h1>Lanterns</h1>
+        <table data-episode-id="${encodeEpisodeId(3, 8)}"><div id="tablemoviesindex2"><a href="#" onclick="return loadMirror('https://voe.sx/e/lanterns-s03e08')">VOE</a></div></table>
+        <table data-episode-id="${encodeEpisodeId(3, 9)}"><div id="tablemoviesindex2"><a href="#" onclick="return loadMirror('https://voe.sx/e/lanterns-s03e09')">VOE</a></div></table>`
+    }
+  ]);
+  const movie2kSeries = await require("./providers/movie2k").getStreams(26545992, "tv", 3, 9);
+  assert.equal(movie2kSeries.length, 1, "Movie2k should select only the requested episode mirrors");
+  assert.equal(movie2kSeries[0].url, "https://voe.sx/e/lanterns-s03e09");
+  assert.ok(seriesCalls.some((url) => url.includes("?type=tv&lang=de")));
+  const missingMovie2kEpisode = await require("./providers/movie2k").getStreams(26545992, "tv", 3, 10);
+  assert.deepEqual(missingMovie2kEpisode, [], "Movie2k should return no sources when the requested episode is absent");
 
   installFetch([
     {
