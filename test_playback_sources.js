@@ -99,11 +99,10 @@ async function main() {
       </div>`
     }
   ]);
-  assert.deepEqual(
-    await require("./providers/movie2k").getStreams(2056785, "movie"),
-    [],
-    "Movie2k should omit Firestream playback playlists that Nuvio cannot open"
-  );
+  const firestream = await require("./providers/movie2k").getStreams(2056785, "movie");
+  assert.equal(firestream.length, 1, "Movie2k should retain Firestream HLS links until a specific failure is confirmed");
+  assert.equal(firestream[0].url, "https://firestream.to/playback/1Jn0I3Idq-q0vXB5D-YpUsDF-swEJQkpc2wFpgw2Tzg/hd/video.m3u8");
+  assert.equal(firestream[0].format, "m3u8");
 
   const encodeEpisodeId = (season, episode) => Buffer.from(`tt26545992-s${season}e${episode}-`).toString("base64").replace(/=+$/, "");
   const seriesCalls = installFetch([
