@@ -108,6 +108,30 @@ async function main() {
   const animeToast = await require("./providers/animetoast").getStreams(30984, "tv", 3, 9);
   assert.deepEqual(animeToast, [], "AnimeToast must not advertise an HTML page or hoster embed as playable media");
 
+  installFetch([
+    {
+      match: "api.themoviedb.org/3/tv/30984?",
+      contentType: "application/json",
+      body: JSON.stringify({ name: "My Hero Academia" })
+    },
+    {
+      match: "animetoast.cc/?s=",
+      body: '<a href="/anime/my-hero-academia">My Hero Academia</a>'
+    },
+    {
+      match: "/anime/my-hero-academia",
+      body: '<a href="/episode/my-hero-academia-s03-episode-9">S3 E9</a>'
+    },
+    {
+      match: "/episode/my-hero-academia-s03-episode-9",
+      body: '<video src="https://cdn.example/my-hero-episode-9.m3u8"></video>'
+    }
+  ]);
+  const animeToastDirect = await require("./providers/animetoast").getStreams(30984, "tv", 3, 9);
+  assert.equal(animeToastDirect.length, 1, "AnimeToast should retain direct media links for the selected episode");
+  assert.equal(animeToastDirect[0].format, "m3u8");
+  assert.notEqual(animeToastDirect[0].quality, "Auto • Website");
+
   const streamUrl = "https://cdn.example/episode.m3u8";
   installFetch([
     {

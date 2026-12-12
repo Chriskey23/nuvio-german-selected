@@ -65,12 +65,21 @@ async function getStreams(tmdbId, mediaType, seasonNum, episodeNum) {
     if (!detail.ok) throw new Error(`Anime page returned ${detail.status}`);
     const html = await detail.text();
     let targetUrl = page.url;
-    if (seasonNum && episodeNum) {
-      const episodeLinks = findPages(html).filter((item) => /episode|ep\.|staffel|season/i.test(item.text + item.url));
-      const episode = episodeLinks.find((item) => new RegExp(`(?:episode|ep\\.?|e)\\s*0*${episodeNum}(?:\\D|$)`, "i").test(item.text + item.url));
-      if (episode) targetUrl = episode.url;
+    if ((mediaType === "tv" || mediaType === "series" || mediaType === "anime") && seasonNum && episodeNum) {
+      const candidates = findPages(html).filter((item) => {
+        const label = `${item.text} ${item.url}`;
+        return new RegExp(`(?:episode|ep\\.?|e)[\\s/_-]*0*${episodeNum}(?:\\D|$)`, "i").test(label);
+      });
+      const seasonMatches = candidates.filter((item) =>
+        new RegExp(`(?:season|staffel|s)[\\s/_-]*0*${seasonNum}(?:\\D|$)`, "i").test(`${item.text} ${item.url}`)
+      );
+      const episode = seasonMatches.length === 1 ? seasonMatches[0] : candidates.length === 1 ? candidates[0] : null;
+      if (!episode) return [];
+      targetUrl = episode.url;
     }
-    const target = targetUrl === page.url ? html : await (await fetch(targetUrl, { headers: HEADERS })).text();
+    const targetResponse = targetUrl === page.url ? null : await fetch(targetUrl, { headers: HEADERS });
+    if (targetResponse && !targetResponse.ok) throw new Error(`Episode returned ${targetResponse.status}`);
+    const target = targetResponse ? await targetResponse.text() : html;
     return playableLinks(target, targetUrl, title);
   } catch (error) {
     console.log(`[AnimeToast] ${error.message}`);
