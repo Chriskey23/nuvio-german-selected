@@ -13,6 +13,9 @@ async function getTitle(tmdbId) {
   const data = await res.json();
   return data.name || data.original_name || data.original_title || null;
 }
+function isDirectMediaUrl(url) {
+  return /\.(?:m3u8|mp4|mpd)(?:[?#]|$)/i.test(String(url || "").replace(/&amp;/g, "&"));
+}
 function directLinks(html, pageUrl, title) {
   const urls = [];
   const regexes = [
@@ -29,12 +32,11 @@ function directLinks(html, pageUrl, title) {
       if (!urls.includes(url) && !/youtube\.com/i.test(url)) urls.push(url);
     }
   }
-  if (!urls.length && pageUrl) urls.push(pageUrl);
-  return urls.map((url) => ({
+  return urls.filter(isDirectMediaUrl).map((url) => ({
     name: "AnimeBase",
     title: `${title} • AnimeBase`,
     url,
-    quality: /\.(m3u8|mp4|mpd)(?:\?|$)/i.test(url) ? "Auto • Stream" : "Auto • Website",
+    quality: "Auto • Stream",
     format: /\.m3u8(?:\?|$)/i.test(url) ? "m3u8" : /\.mp4(?:\?|$)/i.test(url) ? "mp4" : "url",
     language: "Deutsch",
     headers: { ...HEADERS, Referer: pageUrl || BASE }

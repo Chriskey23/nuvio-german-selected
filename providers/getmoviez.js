@@ -20,12 +20,12 @@ function extractUrls(html, pageUrl, title) {
     const url = match[1] || match[0];
     if (!/youtube\.com/i.test(url) && !urls.includes(url)) urls.push(url);
   }
-  if (!urls.length) urls.push(pageUrl);
-  return urls.map((url) => ({
+  const mediaUrls = urls.filter((url) => /\.(?:m3u8|mp4|mpd)(?:[?#]|$)/i.test(String(url).replace(/&amp;/g, "&")));
+  return mediaUrls.map((url) => ({
     name: "GetMoviez",
     title: `${title} • GetMoviez`,
     url,
-    quality: /\.(m3u8|mp4|mpd)(?:\?|$)/i.test(url) ? "Auto • Stream" : "Auto • Website",
+    quality: "Auto • Stream",
     format: /\.m3u8(?:\?|$)/i.test(url) ? "m3u8" : /\.mp4(?:\?|$)/i.test(url) ? "mp4" : "url",
     language: "Deutsch",
     headers: { ...HEADERS, Referer: pageUrl }

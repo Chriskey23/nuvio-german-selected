@@ -16,6 +16,9 @@ function absoluteUrl(url) {
   if (url.startsWith("/")) return `https://streamkiste.blog${url}`;
   return `${BASE}/${url}`;
 }
+function isDirectMediaUrl(url) {
+  return /\.(?:m3u8|mp4|mpd)(?:[?#]|$)/i.test(String(url || "").replace(/&amp;/g, "&"));
+}
 function resultPages(html, title) {
   const wanted = title.toLowerCase().replace(/[^a-z0-9]/g, "");
   const pages = [];
@@ -37,12 +40,11 @@ function streamLinks(html, pageUrl, title) {
     const url = absoluteUrl(m[1] || m[0]);
     if (!/youtube\.com/i.test(url) && !urls.includes(url)) urls.push(url);
   }
-  if (!urls.length) urls.push(pageUrl);
-  return urls.map((url) => ({
+  return urls.filter(isDirectMediaUrl).map((url) => ({
     name: "StreamKiste",
     title: `${title} • StreamKiste`,
     url,
-    quality: /\.(m3u8|mp4|mpd)(?:\?|$)/i.test(url) ? "Auto • Stream" : "Auto • Website",
+    quality: "Auto • Stream",
     format: /\.m3u8(?:\?|$)/i.test(url) ? "m3u8" : /\.mp4(?:\?|$)/i.test(url) ? "mp4" : "url",
     language: "Deutsch",
     headers: { ...HEADERS, Referer: pageUrl }

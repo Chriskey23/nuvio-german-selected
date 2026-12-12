@@ -11,6 +11,29 @@ function absoluteUrl(url) {
 function cleanText(value) {
   return String(value || "").replace(/<[^>]*>/g, " ").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
 }
+function getResolution(url) {
+  const match = String(url || "").match(/(?:^|[^0-9])(2160|1440|1080|720|576|480|360)p(?:[^0-9]|$)/i);
+  return match ? `${match[1]}p` : null;
+}
+function getDuration(html) {
+  const source = String(html || "");
+  const metaTags = source.match(/<meta\b[^>]*>/gi) || [];
+  const durationMeta = metaTags.find((tag) =>
+    /(?:itemprop|property|name)=["'](?:duration|video:duration|og:video:duration)["']/i.test(tag)
+  );
+  const metaDuration = durationMeta && durationMeta.match(/content=["'](PT[^"']+)["']/i);
+  const jsonDuration = source.match(/["']duration["']\s*:\s*["'](PT[^"']+)["']/i);
+  const value = (metaDuration || jsonDuration || [])[1];
+  if (!value) return null;
+  const parts = value.match(/^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+(?:\.\d+)?)S)?$/i);
+  if (!parts) return null;
+  const hours = Number(parts[1] || 0);
+  const minutes = Number(parts[2] || 0);
+  const seconds = Math.round(Number(parts[3] || 0));
+  if (hours) return `${hours} h${minutes ? ` ${minutes} min` : ""}`;
+  if (!minutes && !seconds) return null;
+  return [minutes ? `${minutes} min` : "", seconds ? `${seconds} sec` : ""].filter(Boolean).join(" ");
+}
 async function getTitle(tmdbId, mediaType) {
   const type = mediaType === "tv" || mediaType === "series" || mediaType === "anime" ? "tv" : "movie";
   const res = await fetch(`https://api.themoviedb.org/3/${type}/${tmdbId}?api_key=${TMDB_API_KEY}&language=de-DE`);
@@ -39,15 +62,22 @@ function playableLinks(html, pageUrl, title) {
     const url = match[0];
     if (url && !/youtube\.com/i.test(url) && !urls.includes(url)) urls.push(url);
   }
-  return urls.map((url) => ({
-    name: "AnimeToast",
-    title: `${title} • AnimeToast`,
-    url,
-    quality: "Auto • Stream",
-    format: /\.m3u8(?:[?#]|$)/i.test(url) ? "m3u8" : /\.mpd(?:[?#]|$)/i.test(url) ? "mpd" : "mp4",
-    language: "Deutsch",
-    headers: { ...HEADERS, Referer: pageUrl || BASE }
-  }));
+  const duration = getDuration(html);
+  return urls.map((url) => {
+    const format = /\.m3u8(?:[?#]|$)/i.test(url) ? "m3u8" : /\.mpd(?:[?#]|$)/i.test(url) ? "mpd" : "mp4";
+    const resolution = getResolution(url);
+    return {
+      name: "AnimeToast",
+      title: `${title} • AnimeToast`,
+      url,
+      quality: resolution ? `${resolution} • ${format.toUpperCase()}` : "Auto • Stream",
+      format,
+      ...(resolution ? { resolution } : {}),
+      ...(duration ? { duration } : {}),
+      language: "Deutsch",
+      headers: { ...HEADERS, Referer: pageUrl || BASE }
+    };
+  });
 }
 async function getStreams(tmdbId, mediaType, seasonNum, episodeNum) {
   if (mediaType !== "tv" && mediaType !== "series" && mediaType !== "anime" && mediaType !== "movie") return [];

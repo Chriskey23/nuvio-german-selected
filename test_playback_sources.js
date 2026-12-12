@@ -124,13 +124,80 @@ async function main() {
     },
     {
       match: "/episode/my-hero-academia-s03-episode-9",
-      body: '<video src="https://cdn.example/my-hero-episode-9.m3u8"></video>'
+      body: '<meta content="PT23M42S" itemprop="duration"><video src="https://cdn.example/my-hero-episode-9-1080p.m3u8"></video>'
     }
   ]);
   const animeToastDirect = await require("./providers/animetoast").getStreams(30984, "tv", 3, 9);
   assert.equal(animeToastDirect.length, 1, "AnimeToast should retain direct media links for the selected episode");
   assert.equal(animeToastDirect[0].format, "m3u8");
+  assert.equal(animeToastDirect[0].resolution, "1080p");
+  assert.equal(animeToastDirect[0].duration, "23 min 42 sec");
+  assert.equal(animeToastDirect[0].quality, "1080p • M3U8");
   assert.notEqual(animeToastDirect[0].quality, "Auto • Website");
+
+  installFetch([
+    {
+      match: "api.themoviedb.org/3/tv/30984?",
+      contentType: "application/json",
+      body: JSON.stringify({ name: "My Hero Academia" })
+    },
+    { match: "anime-loads.org/search/page/1?", body: '<a href="/anime-series/my-hero">My Hero Academia</a>' },
+    { match: "/anime-series/my-hero", body: '<a class="list-group-item" href="/episode-9">Ep. 9</a>' },
+    { match: "/episode-9", body: '<iframe src="https://host.example/embed/9"></iframe>' }
+  ]);
+  assert.deepEqual(await require("./providers/animeloads").getStreams(30984, "tv", 1, 9), [],
+    "AnimeLoads must not return hoster pages or episode pages as playable streams");
+
+  installFetch([
+    {
+      match: "api.themoviedb.org/3/tv/30984?",
+      contentType: "application/json",
+      body: JSON.stringify({ name: "My Hero Academia" })
+    },
+    {
+      match: "anime-base.net/api/search",
+      contentType: "application/json",
+      body: JSON.stringify({ series: [{ category: "anime", name: "My Hero Academia", nameSlug: "my-hero" }] })
+    },
+    { match: "anime-base.net/anime/my-hero", body: '<iframe src="https://host.example/embed/9"></iframe>' }
+  ]);
+  assert.deepEqual(await require("./providers/animebase").getStreams(30984, "tv", 1, 9), [],
+    "AnimeBase must not return hoster pages or title pages as playable streams");
+
+  installFetch([
+    {
+      match: "api.themoviedb.org/3/movie/2056785?",
+      contentType: "application/json",
+      body: JSON.stringify({ title: "Wildwood" })
+    },
+    { match: "flixfilmplus.de/browse?search=", body: '<a href="/wildwood">Wildwood</a>' },
+    { match: "flixfilmplus.de/wildwood", body: '<iframe src="https://host.example/embed/wildwood"></iframe>' }
+  ]);
+  assert.deepEqual(await require("./providers/flixfilmplus").getStreams(2056785, "movie"), [],
+    "FlixFilmPlus must not return hoster pages or title pages as playable streams");
+
+  installFetch([
+    {
+      match: "api.themoviedb.org/3/movie/2056785?",
+      contentType: "application/json",
+      body: JSON.stringify({ title: "Wildwood" })
+    },
+    { match: "streamkiste.blog/streamkiste/?s=", body: '<a href="/streamkiste/wildwood">Wildwood</a>' },
+    { match: "streamkiste.blog/streamkiste/wildwood", body: '<iframe src="https://host.example/embed/wildwood"></iframe>' }
+  ]);
+  assert.deepEqual(await require("./providers/streamkiste").getStreams(2056785, "movie"), [],
+    "StreamKiste must not return hoster pages or title pages as playable streams");
+
+  installFetch([
+    {
+      match: "api.themoviedb.org/3/movie/2056785?",
+      contentType: "application/json",
+      body: JSON.stringify({ title: "Wildwood", imdb_id: "tt2056785" })
+    },
+    { match: "getmoviez.cc/movies/tt2056785", body: '<iframe src="https://host.example/embed/wildwood"></iframe>' }
+  ]);
+  assert.deepEqual(await require("./providers/getmoviez").getStreams(2056785, "movie"), [],
+    "GetMoviez must not return hoster pages or title pages as playable streams");
 
   const streamUrl = "https://cdn.example/episode.m3u8";
   installFetch([

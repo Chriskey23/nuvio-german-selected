@@ -11,6 +11,9 @@ function absoluteUrl(url) {
 function cleanText(value) {
   return String(value || "").replace(/<[^>]*>/g, " ").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
 }
+function isDirectMediaUrl(url) {
+  return /\.(?:m3u8|mp4|mpd)(?:[?#]|$)/i.test(String(url || "").replace(/&amp;/g, "&"));
+}
 async function getTitle(tmdbId) {
   const res = await fetch(`https://api.themoviedb.org/3/tv/${tmdbId}?api_key=${TMDB_API_KEY}&language=de-DE`);
   if (!res.ok) throw new Error(`TMDB returned ${res.status}`);
@@ -42,12 +45,11 @@ function playableLinks(html, pageUrl, title) {
       if (url && !urls.includes(url) && !/youtube\.com/i.test(url)) urls.push(url);
     }
   }
-  if (!urls.length && pageUrl) urls.push(pageUrl);
-  return urls.map((url) => ({
+  return urls.filter(isDirectMediaUrl).map((url) => ({
     name: "AnimeLoads",
     title: `${title} • AnimeLoads`,
     url,
-    quality: /\.(m3u8|mp4|mpd)(?:\?|$)/i.test(url) ? "Auto • Stream" : "Auto • Website",
+    quality: "Auto • Stream",
     format: /\.m3u8(?:\?|$)/i.test(url) ? "m3u8" : /\.mp4(?:\?|$)/i.test(url) ? "mp4" : "url",
     language: "Deutsch",
     headers: HEADERS

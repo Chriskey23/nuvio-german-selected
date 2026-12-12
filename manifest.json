@@ -17,7 +17,7 @@
       "id": "animeloads",
       "name": "AnimeLoads",
       "supportedTypes": ["tv"],
-      "version": "1.0.0",
+      "version": "1.0.1",
       "filename": "providers/animeloads.js",
       "src": "./providers/animeloads.js"
     },
@@ -33,7 +33,7 @@
       "id": "animetoast",
       "name": "AnimeToast",
       "supportedTypes": ["tv", "movie"],
-      "version": "1.0.2",
+      "version": "1.0.3",
       "filename": "providers/animetoast.js",
       "src": "./providers/animetoast.js"
     },
@@ -41,7 +41,7 @@
       "id": "animebase",
       "name": "AnimeBase",
       "supportedTypes": ["tv"],
-      "version": "1.0.0",
+      "version": "1.0.1",
       "filename": "providers/animebase.js",
       "src": "./providers/animebase.js"
     },
@@ -97,7 +97,7 @@
       "id": "flixfilmplus",
       "name": "FlixFilmPlus",
       "supportedTypes": ["movie", "tv"],
-      "version": "1.0.0",
+      "version": "1.0.1",
       "filename": "providers/flixfilmplus.js",
       "src": "./providers/flixfilmplus.js"
     },
@@ -129,7 +129,7 @@
       "id": "streamkiste",
       "name": "StreamKiste",
       "supportedTypes": ["movie", "tv"],
-      "version": "1.0.0",
+      "version": "1.0.1",
       "filename": "providers/streamkiste.js",
       "src": "./providers/streamkiste.js"
     },
@@ -169,7 +169,7 @@
       "id": "getmoviez",
       "name": "GetMoviez",
       "supportedTypes": ["movie", "tv"],
-      "version": "1.0.0",
+      "version": "1.0.1",
       "filename": "providers/getmoviez.js",
       "src": "./providers/getmoviez.js"
     }

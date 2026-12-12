@@ -24,5 +24,6 @@ MegaKino, StreamKiste, Einschalten, Cine, Kkiste, Xcine und GetMoviez.
 
 - Die Provider-Abfrage läuft überwiegend über TMDB-Titelinformationen.
 - Die neuen Provider wurden statisch geprüft, aber nicht live gegen ihre Websites getestet. Suchpfade und Player-Markup können sich ändern; bitte die Laufzeit in Nuvio prüfen.
+- AnimeToast liefert Auflösung und Laufzeit nur, wenn diese Werte aus der Medien-URL beziehungsweise Episodenseite ableitbar sind. AnimeLoads, AnimeBase, FlixFilmPlus, StreamKiste und GetMoviez geben Episoden-/Titelseiten oder Hoster-Embeds nicht mehr als Streams aus.
 - Domains können sich ändern; MegaKino und Xcine sind auf die angegebenen Domains eingestellt.
 - Provider-Versionen starten bei `1.0.0`. Bei jeder späteren Änderung eines Providers wird dessen Version mindestens um die Patch-Stufe erhöht; neue kompatible Funktionen erhöhen Minor, inkompatible Änderungen Major.
