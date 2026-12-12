@@ -82,6 +82,29 @@ async function main() {
   assert.equal(movie2kDirect[0].format, "mp4");
   assert.equal(movie2kDirect[0].quality, "1080p");
 
+  installFetch([
+    {
+      match: "api.themoviedb.org/3/movie/2056785?",
+      contentType: "application/json",
+      body: JSON.stringify({ title: "Die Odyssee" })
+    },
+    {
+      match: "movie2k.cx/search?",
+      body: '<h2><a href="/stream/die-odyssee--dHQzMzc2NDI1OC0wMDg2Y2">Die Odyssee</a></h2>'
+    },
+    {
+      match: "/stream/die-odyssee--dHQzMzc2NDI1OC0wMDg2Y2",
+      body: `<h1>Die Odyssee</h1><div id="tablemoviesindex2">
+        <a href="#" onclick="return loadMirror('https://firestream.to/playback/1Jn0I3Idq-q0vXB5D-YpUsDF-swEJQkpc2wFpgw2Tzg/hd/video.m3u8')">Firestream</a>
+      </div>`
+    }
+  ]);
+  assert.deepEqual(
+    await require("./providers/movie2k").getStreams(2056785, "movie"),
+    [],
+    "Movie2k should omit Firestream playback playlists that Nuvio cannot open"
+  );
+
   const encodeEpisodeId = (season, episode) => Buffer.from(`tt26545992-s${season}e${episode}-`).toString("base64").replace(/=+$/, "");
   const seriesCalls = installFetch([
     {

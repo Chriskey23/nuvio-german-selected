@@ -73,7 +73,7 @@
       "id": "movie2k",
       "name": "Movie2k",
       "supportedTypes": ["movie", "tv"],
-      "version": "1.0.3",
+      "version": "1.0.4",
       "filename": "providers/movie2k.js",
       "src": "./providers/movie2k.js"
     },

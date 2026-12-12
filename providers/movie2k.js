@@ -57,7 +57,12 @@ function getAttribute(tag, name) {
 }
 function getMediaFormat(url) {
   try {
-    const match = new URL(url).pathname.match(/\.(m3u8|mp4|mpd)$/i);
+    const parsed = new URL(url);
+    if (
+      /(?:^|\.)firestream\.to$/i.test(parsed.hostname) &&
+      /^\/playback\/.+\/video\.m3u8$/i.test(parsed.pathname)
+    ) return null;
+    const match = parsed.pathname.match(/\.(m3u8|mp4|mpd)$/i);
     return match ? match[1].toLowerCase() : null;
   } catch {
     return null;
