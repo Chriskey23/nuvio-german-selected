@@ -19,6 +19,12 @@ for (const scraper of manifest.scrapers) {
   const providerPath = path.join(__dirname, scraper.filename);
   assert.ok(fs.existsSync(providerPath), `${scraper.id} provider file must exist`);
   assert.equal(scraper.src, `./${scraper.filename}`, `${scraper.id} source path must match filename`);
+  assert.match(scraper.version, /^\d+\.\d+\.\d+$/, `${scraper.id} version must be semver`);
+  assert.ok(scraper.supportedTypes.length > 0, `${scraper.id} must support at least one media type`);
+  assert.ok(
+    scraper.supportedTypes.every((type) => type === "movie" || type === "tv"),
+    `${scraper.id} has unsupported media types`
+  );
   assert.equal(typeof require(providerPath).getStreams, "function", `${scraper.id} must export getStreams`);
 }
 

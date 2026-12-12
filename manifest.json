@@ -9,7 +9,7 @@
       "id": "aniworld",
       "name": "AniWorld",
       "supportedTypes": ["tv"],
-      "version": "1.1.0",
+      "version": "1.0.0",
       "filename": "providers/aniworld.js",
       "src": "./providers/aniworld.js"
     },
@@ -25,7 +25,7 @@
       "id": "serienstream",
       "name": "SerienStream",
       "supportedTypes": ["tv"],
-      "version": "1.1.0",
+      "version": "1.0.0",
       "filename": "providers/serienstream.js",
       "src": "./providers/serienstream.js"
     },
@@ -57,7 +57,7 @@
       "id": "moflix",
       "name": "Moflix",
       "supportedTypes": ["movie", "tv"],
-      "version": "1.1.0",
+      "version": "1.0.0",
       "filename": "providers/moflix.js",
       "src": "./providers/moflix.js"
     },
@@ -65,7 +65,7 @@
       "id": "kinoger",
       "name": "KinoGer",
       "supportedTypes": ["movie", "tv"],
-      "version": "1.3.0",
+      "version": "1.0.0",
       "filename": "providers/kinoger.js",
       "src": "./providers/kinoger.js"
     },
@@ -80,8 +80,8 @@
     {
       "id": "filmpalast",
       "name": "FilmPalast",
-      "supportedTypes": ["movie"],
-      "version": "1.3.0",
+      "supportedTypes": ["movie", "tv"],
+      "version": "1.0.0",
       "filename": "providers/filmpalast.js",
       "src": "./providers/filmpalast.js"
     },
@@ -89,7 +89,7 @@
       "id": "kinoking",
       "name": "KinoKing",
       "supportedTypes": ["movie", "tv"],
-      "version": "1.1.0",
+      "version": "1.0.0",
       "filename": "providers/kinoking.js",
       "src": "./providers/kinoking.js"
     },
@@ -121,7 +121,7 @@
       "id": "megakino",
       "name": "MegaKino",
       "supportedTypes": ["movie", "tv"],
-      "version": "1.2.0",
+      "version": "1.0.0",
       "filename": "providers/megakino.js",
       "src": "./providers/megakino.js"
     },
@@ -137,7 +137,7 @@
       "id": "einschalten",
       "name": "Einschalten",
       "supportedTypes": ["movie"],
-      "version": "1.1.0",
+      "version": "1.0.0",
       "filename": "providers/einschaltenin.js",
       "src": "./providers/einschaltenin.js"
     },
@@ -161,7 +161,7 @@
       "id": "xcine",
       "name": "Xcine",
       "supportedTypes": ["movie", "tv"],
-      "version": "1.2.0",
+      "version": "1.0.0",
       "filename": "providers/xcine.js",
       "src": "./providers/xcine.js"
     },
