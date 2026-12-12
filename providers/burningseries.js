@@ -29,19 +29,18 @@ function matchingSeries(html, title) {
 }
 function streamUrls(html, pageUrl, title) {
   const urls = [];
-  const re = /https?:\/\/[^"'\\\s<>]+?\.(?:m3u8|mp4|mpd)(?:\?[^"'\\\s<>]*)?|<(?:iframe|source)\b[^>]*(?:src|data-src)=["']([^"']+)["']/gi;
+  const re = /https?:\/\/[^"'\\\s<>]+?\.(?:m3u8|mp4|mpd)(?:\?[^"'\\\s<>]*)?/gi;
   let match;
   while ((match = re.exec(html)) !== null) {
-    const url = absoluteUrl(match[1] || match[0]);
+    const url = absoluteUrl(match[0]);
     if (url && !/youtube\.com/i.test(url) && !urls.includes(url)) urls.push(url);
   }
-  if (!urls.length) urls.push(pageUrl);
   return urls.map((url) => ({
     name: "BurningSeries",
     title: `${title} • BurningSeries`,
     url,
-    quality: /\.(m3u8|mp4|mpd)(?:\?|$)/i.test(url) ? "Auto • Stream" : "Auto • Website",
-    format: /\.m3u8(?:\?|$)/i.test(url) ? "m3u8" : /\.mp4(?:\?|$)/i.test(url) ? "mp4" : "url",
+    quality: "Auto • Stream",
+    format: /\.m3u8(?:[?#]|$)/i.test(url) ? "m3u8" : /\.mpd(?:[?#]|$)/i.test(url) ? "mpd" : "mp4",
     language: "Deutsch",
     headers: { ...HEADERS, Referer: pageUrl }
   }));
@@ -57,16 +56,17 @@ async function getStreams(tmdbId, mediaType, seasonNum, episodeNum) {
     if (!pages.length) return [];
     let pageUrl = pages[0];
     if (seasonNum) pageUrl = `${pageUrl}/${seasonNum}/de`;
-    const detail = await fetch(pageUrl, { headers: HEADERS });
+    const detailUrl = pageUrl;
+    const detail = await fetch(detailUrl, { headers: HEADERS });
     if (!detail.ok) throw new Error(`Series page returned ${detail.status}`);
     const html = await detail.text();
     if (episodeNum) {
-      const links = html.match(/href=["'](?:https?:\/\/[^"']+\/)?serie\/[^"']+\/\d+\/\d+-[^"']+\/[a-z]+["']/gi) || [];
+      const links = html.match(/href=["'][^"']*\/?serie\/[^"']+\/\d+\/\d+-[^"']+\/[a-z]+["']/gi) || [];
       const selected = links.find((item) => new RegExp(`/${seasonNum}/${episodeNum}-`, "i").test(item));
       const href = selected && selected.match(/href=["']([^"']+)["']/i);
       if (href) pageUrl = absoluteUrl(href[1]);
     }
-    const episodePage = pageUrl === detail.url ? html : await (await fetch(pageUrl, { headers: HEADERS })).text();
+    const episodePage = pageUrl === detailUrl ? html : await (await fetch(pageUrl, { headers: HEADERS })).text();
     return streamUrls(episodePage, pageUrl, title);
   } catch (error) {
     console.log(`[BurningSeries] ${error.message}`);

@@ -49,7 +49,7 @@
       "id": "burningseries",
       "name": "BurningSeries",
       "supportedTypes": ["tv"],
-      "version": "1.0.0",
+      "version": "1.0.1",
       "filename": "providers/burningseries.js",
       "src": "./providers/burningseries.js"
     },
@@ -73,7 +73,7 @@
       "id": "movie2k",
       "name": "Movie2k",
       "supportedTypes": ["movie", "tv"],
-      "version": "1.0.0",
+      "version": "1.0.1",
       "filename": "providers/movie2k.js",
       "src": "./providers/movie2k.js"
     },
@@ -113,7 +113,7 @@
       "id": "aether",
       "name": "Aether",
       "supportedTypes": ["movie", "tv"],
-      "version": "1.0.0",
+      "version": "1.0.1",
       "filename": "providers/aether.js",
       "src": "./providers/aether.js"
     },

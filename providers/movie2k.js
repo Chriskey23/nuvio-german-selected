@@ -28,26 +28,18 @@ function findPages(html, title) {
 }
 function parseStreams(html, pageUrl, title) {
   const urls = [];
-  const patterns = [
-    /https?:\/\/[^"'\\\s<>]+?\.(?:m3u8|mp4|mpd)(?:\?[^"'\\\s<>]*)?/gi,
-    /loadMirror\(['"]([^'"]+)['"]\)/gi,
-    /<(?:iframe|source)\b[^>]*(?:src|data-src)=["']([^"']+)["']/gi,
-    /href=["'](https?:\/\/[^"']+)["']/gi
-  ];
-  for (const re of patterns) {
-    let m;
-    while ((m = re.exec(html)) !== null) {
-      const url = absoluteUrl(m[1] || m[0]);
-      if (url && !/^https?:\/\/(?:www\.)?movie2k\.cx\//i.test(url) && !/youtube\.com/i.test(url) && !urls.includes(url)) urls.push(url);
-    }
+  const re = /https?:\/\/[^"'\\\s<>]+?\.(?:m3u8|mp4|mpd)(?:\?[^"'\\\s<>]*)?/gi;
+  let m;
+  while ((m = re.exec(html)) !== null) {
+    const url = absoluteUrl(m[0]);
+    if (!/youtube\.com/i.test(url) && !urls.includes(url)) urls.push(url);
   }
-  if (!urls.length) urls.push(pageUrl);
   return urls.map((url) => ({
     name: "Movie2k",
     title: `${title} • Movie2k`,
     url,
-    quality: /\.(m3u8|mp4|mpd)(?:\?|$)/i.test(url) ? "Auto • Stream" : "Auto • Website",
-    format: /\.m3u8(?:\?|$)/i.test(url) ? "m3u8" : /\.mp4(?:\?|$)/i.test(url) ? "mp4" : "url",
+    quality: "Auto • Stream",
+    format: /\.m3u8(?:[?#]|$)/i.test(url) ? "m3u8" : /\.mpd(?:[?#]|$)/i.test(url) ? "mpd" : "mp4",
     language: "Deutsch",
     headers: { ...HEADERS, Referer: pageUrl }
   }));
