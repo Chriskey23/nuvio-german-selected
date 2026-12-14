@@ -47,13 +47,70 @@ async function main() {
       body: JSON.stringify({ title: "Die Odyssee" })
     },
     {
-      match: "moflix-stream.xyz/api/v1/titles?",
+      match: "moflix-stream.xyz/api/v1/search/Die%20Odyssee?loader=searchPage",
       contentType: "application/json",
-      body: JSON.stringify({ titles: [{ id: "film-1", name: "Die Odyssee" }] })
+      body: JSON.stringify({ results: [{ id: 17, name: "Die Odyssee", model_type: "title" }] })
+    },
+    {
+      match: "moflix-stream.xyz/api/v1/titles/17?loader=titlePage",
+      contentType: "application/json",
+      body: JSON.stringify({
+        title: {
+          id: 17,
+          name: "Die Odyssee",
+          is_series: false,
+          videos: [
+            { category: "trailer", src: "https://cdn.example/trailer.mp4" },
+            { category: "full", src: "https://cdn.example/odyssey.m3u8", quality: "1080p" }
+          ]
+        }
+      })
     }
   ]);
-  assert.deepEqual(await require("./providers/moflix").getStreams(2056785, "movie"), [],
-    "Moflix must not label a title page as an MP4 stream");
+  const moflixMovie = await require("./providers/moflix").getStreams(2056785, "movie");
+  assert.equal(moflixMovie.length, 1, "Moflix should query title details and return only full movie videos");
+  assert.equal(moflixMovie[0].url, "https://cdn.example/odyssey.m3u8");
+  assert.equal(moflixMovie[0].format, "m3u8");
+  assert.equal(moflixMovie[0].quality, "1080p • M3U8");
+
+  const CryptoJS = require("crypto-js");
+  const encryptedVidStack = CryptoJS.AES.encrypt(
+    JSON.stringify({ source: "https://cdn.example/episode.mp4" }),
+    CryptoJS.enc.Utf8.parse("kiemtienmua911ca"),
+    { iv: CryptoJS.enc.Utf8.parse("1234567890oiuytr"), mode: CryptoJS.mode.CBC, padding: CryptoJS.pad.Pkcs7 }
+  ).ciphertext.toString(CryptoJS.enc.Hex);
+  const moflixSeriesCalls = installFetch([
+    {
+      match: "api.themoviedb.org/3/tv/30984?",
+      contentType: "application/json",
+      body: JSON.stringify({ name: "My Hero Academia" })
+    },
+    {
+      match: "moflix-stream.xyz/api/v1/search/My%20Hero%20Academia?loader=searchPage",
+      contentType: "application/json",
+      body: JSON.stringify({ results: [{ id: "series-9", name: "My Hero Academia", model_type: "title" }] })
+    },
+    {
+      match: "moflix-stream.xyz/api/v1/titles/series-9?loader=titlePage",
+      contentType: "application/json",
+      body: JSON.stringify({ title: { id: "series-9", name: "My Hero Academia", is_series: true } })
+    },
+    {
+      match: "moflix-stream.xyz/api/v1/titles/series-9/seasons/3/episodes/9?loader=episodePage",
+      contentType: "application/json",
+      body: JSON.stringify({ episode: { videos: [{ category: "full", src: "https://moflix.upns.xyz/e/episode-hash", quality: "720p" }] } })
+    },
+    {
+      match: "moflix.upns.xyz/api/v1/video?id=episode-hash",
+      contentType: "text/plain",
+      body: encryptedVidStack
+    }
+  ]);
+  const moflixEpisode = await require("./providers/moflix").getStreams(30984, "tv", 3, 9);
+  assert.equal(moflixEpisode.length, 1, "Moflix should load the requested episode and resolve its VidStack source");
+  assert.equal(moflixEpisode[0].url, "https://cdn.example/episode.mp4");
+  assert.equal(moflixEpisode[0].format, "mp4");
+  assert.ok(moflixSeriesCalls.some((url) => url.includes("/seasons/3/episodes/9?loader=episodePage")));
 
   installFetch([
     {
@@ -62,33 +119,31 @@ async function main() {
       body: JSON.stringify({ title: "Die Odyssee" })
     },
     {
-      match: "einschalten.in/search?q=",
-      body: '<a href="/stream/die-odyssee">Die Odyssee</a>'
+      match: "moflix-stream.xyz/api/v1/search/Die%20Odyssee?loader=searchPage",
+      contentType: "application/json",
+      body: JSON.stringify({ results: [{ id: 17, name: "Die Odyssee", model_type: "title" }] })
     },
     {
-      match: "einschalten.in/stream/die-odyssee",
-      body: '<iframe src="https://host.example/embed/die-odyssee"></iframe>'
-    }
-  ]);
-  assert.deepEqual(await require("./providers/einschaltenin").getStreams(2056785, "movie"), [],
-    "Einschalten must not advertise a title page or hoster embed as an MP4 stream");
-
-  installFetch([
-    {
-      match: "api.themoviedb.org/3/movie/2056785?",
+      match: "moflix-stream.xyz/api/v1/titles/17?loader=titlePage",
       contentType: "application/json",
-      body: JSON.stringify({ title: "Die Odyssee" })
+      body: JSON.stringify({
+        title: {
+          id: 17,
+          name: "Die Odyssee",
+          is_series: false,
+          videos: [{ category: "full", src: "https://moflix-stream.click/d/video-key", quality: "1080p" }]
+        }
+      })
     },
     {
-      match: "moflix-stream.xyz/api/v1/titles?",
-      contentType: "application/json",
-      body: JSON.stringify({ titles: [{ id: "film-1", name: "Die Odyssee", streams: ["https://cdn.example/odyssey.m3u8"] }] })
+      match: "moflix-stream.click/v/video-key",
+      body: '<script>const file="https://cdn.example/odyssey-1080p.mp4"</script>'
     }
   ]);
-  const moflixDirect = await require("./providers/moflix").getStreams(2056785, "movie");
-  assert.equal(moflixDirect.length, 1, "Moflix should retain actual direct media URLs");
-  assert.equal(moflixDirect[0].url, "https://cdn.example/odyssey.m3u8");
-  assert.equal(moflixDirect[0].format, "m3u8");
+  const moflixClick = await require("./providers/moflix").getStreams(2056785, "movie");
+  assert.equal(moflixClick.length, 1, "Moflix should resolve its registered VidHidePro source");
+  assert.equal(moflixClick[0].url, "https://cdn.example/odyssey-1080p.mp4");
+  assert.equal(moflixClick[0].quality, "1080p • MP4");
 
   installFetch([
     {

@@ -1,49 +1,221 @@
 "use strict";
+const CryptoJS = require("crypto-js");
 const TMDB_API_KEY = "439c478a771f35c05022f9feabcca01c";
-const MOFLIX_BASE = "https://moflix-stream.xyz";
-function directMediaUrls(value, urls = []) {
-  if (typeof value === "string") {
-    try {
-      const url = new URL(value);
-      if (/^https?:$/.test(url.protocol) && /\.(?:m3u8|mp4|mpd)$/i.test(url.pathname) && !urls.includes(url.href)) {
-        urls.push(url.href);
-      }
-    } catch {}
-  } else if (Array.isArray(value)) {
-    value.forEach((item) => directMediaUrls(item, urls));
-  } else if (value && typeof value === "object") {
-    Object.values(value).forEach((item) => directMediaUrls(item, urls));
+const BASE = "https://moflix-stream.xyz";
+const HEADERS = {
+  "User-Agent": "Mozilla/5.0 (X11; Linux x86_64; rv:158.0) Gecko/20100101 Firefox/158.0",
+  "Referer": `${BASE}/`
+};
+
+async function getJson(url, headers = {}) {
+  const response = await fetch(url, { headers: { ...HEADERS, ...headers } });
+  if (!response.ok) throw new Error(`HTTP ${response.status} for ${url}`);
+  return response.json();
+}
+
+async function getTitle(tmdbId, mediaType) {
+  const type = mediaType === "movie" || mediaType === "film" ? "movie" : "tv";
+  const data = await getJson(`https://api.themoviedb.org/3/${type}/${tmdbId}?api_key=${TMDB_API_KEY}&language=de-DE`);
+  return data.title || data.name || data.original_title || null;
+}
+
+function normalized(value) {
+  return String(value || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/ß/g, "ss")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+}
+
+function pickTitle(results, title) {
+  const wanted = normalized(title);
+  const titles = (Array.isArray(results) ? results : []).filter((item) =>
+    item && item.model_type === "title" && item.id != null && item.name
+  );
+  return titles.find((item) => normalized(item.name) === wanted)
+    || titles.find((item) => {
+      const candidate = normalized(item.name);
+      return candidate.length > 3 && (candidate.includes(wanted) || wanted.includes(candidate));
+    })
+    || null;
+}
+
+function getMediaFormat(value) {
+  try {
+    const pathname = new URL(value).pathname;
+    const match = pathname.match(/\.(m3u8|mp4|mpd)$/i);
+    return match ? match[1].toLowerCase() : null;
+  } catch {
+    return null;
   }
-  return urls;
 }
-function getTmdbTitle(tmdbId, mediaType) {
-  const type = mediaType === "tv" || mediaType === "series" ? "tv" : "movie";
-  return fetch(`https://api.themoviedb.org/3/${type}/${tmdbId}?api_key=${TMDB_API_KEY}&language=de-DE`).then((res) => res.json()).then((data) => data.title || data.name || data.original_title).catch(() => null);
+
+function mediaUrls(value, baseUrl) {
+  const source = String(value || "")
+    .replace(/\\\//g, "/")
+    .replace(/\\u0026/gi, "&")
+    .replace(/&amp;/gi, "&");
+  const candidates = [];
+  const regex = /(?:https?:)?\/\/[^"'\\\s<>]+?\.(?:m3u8|mp4|mpd)(?:[?#][^"'\\\s<>]*)?/gi;
+  let match;
+  while ((match = regex.exec(source)) !== null) {
+    let url = match[0];
+    if (url.startsWith("//")) url = `https:${url}`;
+    if (!getMediaFormat(url) || candidates.includes(url)) continue;
+    candidates.push(url);
+  }
+  const relativeRegex = /(?:src|file)\s*[:=]\s*["'](\/[^"']+\.(?:m3u8|mp4|mpd)(?:[?#][^"']*)?)["']/gi;
+  while ((match = relativeRegex.exec(source)) !== null) {
+    const url = new URL(match[1], baseUrl).href;
+    if (getMediaFormat(url) && !candidates.includes(url)) candidates.push(url);
+  }
+  return candidates;
 }
-function getStreams(tmdbId, mediaType) {
-  return getTmdbTitle(tmdbId, mediaType).then((title) => {
-    if (!title) return [];
-    return fetch(`${MOFLIX_BASE}/api/v1/titles?query=${encodeURIComponent(title)}`).then((res) => res.json()).then((data) => {
-      const streams = [];
-      if (data && Array.isArray(data.titles)) {
-        data.titles.forEach((t) => {
-          directMediaUrls(t).forEach((url) => {
-            const format = new URL(url).pathname.match(/\.(m3u8|mp4|mpd)$/i)[1].toLowerCase();
-            streams.push({
-              name: "Moflix",
-              title: `${t.name || title} • Moflix`,
-              url,
-              quality: `Auto • ${format.toUpperCase()}`,
-              format,
-              language: "Deutsch"
-            });
-          });
-        });
-      }
-      return streams;
-    }).catch(() => []);
+
+function unpack(text) {
+  const packed = (String(text || "").match(/eval\(function\(p,a,c,k,e,[\s\S]*?\.split\('\|'\)[^)]*\)\)/) || [])[0];
+  const match = packed && packed.match(/\}\s*\('([\s\S]*)',\s*(.*?),\s*(\d+),\s*'([\s\S]*?)'\.split\('\|'\)/);
+  if (!match) return null;
+  const payload = match[1].replace(/\\'/g, "'");
+  const radix = parseInt(match[2], 10) || 36;
+  const symbols = match[4].split("|");
+  if (symbols.length !== Number(match[3])) return null;
+  const alphabet = radix > 36
+    ? (radix <= 62
+      ? "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"
+      : " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~").slice(0, radix)
+    : null;
+  const unbase = (word) => alphabet
+    ? word.split("").reverse().reduce((sum, char, index) => sum + Math.pow(radix, index) * alphabet.indexOf(char), 0)
+    : parseInt(word, radix);
+  return payload.replace(/\b\w+\b/g, (word) => symbols[unbase(word)] || word);
+}
+
+function extractQuality(value) {
+  const match = String(value || "").match(/(?:^|\D)(2160|1440|1080|720|576|480|360)p?(?:\D|$)/i);
+  return match ? `${match[1]}p` : "Auto";
+}
+
+function streamResult(url, title, video, referer, host) {
+  const format = getMediaFormat(url);
+  if (!format) return null;
+  const quality = extractQuality(video.quality || url);
+  return {
+    name: host ? `Moflix • ${host}` : "Moflix",
+    title: `${title} • ${quality} • Moflix`,
+    url,
+    quality: `${quality} • ${format.toUpperCase()}`,
+    format,
+    language: "Deutsch",
+    headers: { ...HEADERS, Referer: referer }
+  };
+}
+
+async function fetchEmbed(url, referer) {
+  const response = await fetch(url, { headers: { ...HEADERS, Referer: referer } });
+  if (!response.ok) throw new Error(`Embed returned HTTP ${response.status}`);
+  return { html: await response.text(), finalUrl: response.url || url };
+}
+
+async function resolveVidStack(url, title, video) {
+  const parsed = new URL(url);
+  const id = parsed.pathname.split("/").filter(Boolean).pop();
+  if (!id) return [];
+  const response = await fetch(`${parsed.origin}/api/v1/video?id=${encodeURIComponent(id)}`, {
+    headers: HEADERS
   });
+  if (!response.ok) throw new Error(`VidStack returned HTTP ${response.status}`);
+  const body = await response.text();
+  const key = CryptoJS.enc.Utf8.parse("kiemtienmua911ca");
+  for (const ivValue of ["1234567890oiuytr", "0123456789abcdef"]) {
+    try {
+      const decoded = CryptoJS.AES.decrypt(
+        CryptoJS.lib.CipherParams.create({ ciphertext: CryptoJS.enc.Hex.parse(String(body).trim()) }),
+        key,
+        { iv: CryptoJS.enc.Utf8.parse(ivValue), mode: CryptoJS.mode.CBC, padding: CryptoJS.pad.Pkcs7 }
+      ).toString(CryptoJS.enc.Latin1);
+      const source = (decoded.match(/"source"\s*:\s*"([^"]+)"/) || [])[1];
+      if (!source) continue;
+      const streamUrl = source.replace(/\\\//g, "/").replace(/\\u0026/gi, "&");
+      const result = streamResult(streamUrl, title, video, url, parsed.hostname);
+      if (result) return [result];
+    } catch {}
+  }
+  return [];
 }
-if (typeof module !== "undefined") {
-  module.exports = { getStreams };
+
+async function resolveEmbed(url, title, video) {
+  const format = getMediaFormat(url);
+  if (format) {
+    const result = streamResult(url, title, video, `${BASE}/`, new URL(url).hostname);
+    return result ? [result] : [];
+  }
+
+  const host = new URL(url).hostname.toLowerCase();
+  if (host === "moflix.upns.xyz" || host === "moflix.rpmplay.xyz") {
+    return resolveVidStack(url, title, video);
+  }
+
+  let embedUrl = url;
+  if (host === "moflix-stream.click") {
+    embedUrl = url.replace(/\/(d|download|file|f)\//i, "/v/");
+  }
+  const { html, finalUrl } = await fetchEmbed(embedUrl, `${BASE}/`);
+  const decoded = unpack(html) || "";
+  const sources = `${decoded}\n${html}`;
+  const results = [];
+  for (const mediaUrl of mediaUrls(sources, finalUrl)) {
+    const result = streamResult(mediaUrl, title, video, finalUrl, host);
+    if (result && !results.some((item) => item.url === result.url)) results.push(result);
+  }
+  return results;
 }
+
+async function getStreams(tmdbId, mediaType, season, episode) {
+  try {
+    const isMovie = mediaType === "movie" || mediaType === "film";
+    if (!isMovie && (season == null || episode == null)) return [];
+    const title = await getTitle(tmdbId, mediaType);
+    if (!title) return [];
+
+    const search = await getJson(`${BASE}/api/v1/search/${encodeURIComponent(title)}?loader=searchPage`);
+    const match = pickTitle(search.results, title);
+    if (!match) return [];
+
+    const details = await getJson(`${BASE}/api/v1/titles/${encodeURIComponent(match.id)}?loader=titlePage`);
+    const item = details.title;
+    if (!item || item.id == null) return [];
+
+    let videos;
+    if (item.is_series) {
+      if (isMovie) return [];
+      const response = await getJson(
+        `${BASE}/api/v1/titles/${encodeURIComponent(item.id)}/seasons/${encodeURIComponent(season)}/episodes/${encodeURIComponent(episode)}?loader=episodePage`
+      );
+      videos = response.episode && response.episode.videos;
+    } else {
+      if (!isMovie) return [];
+      videos = item.videos;
+    }
+
+    const fullVideos = Array.isArray(videos)
+      ? videos.filter((video) => video && String(video.category || "").toLowerCase() === "full" && video.src)
+      : [];
+    const streams = await Promise.all(fullVideos.map(async (video) => {
+      try {
+        return await resolveEmbed(new URL(video.src, `${BASE}/`).href, item.name || title, video);
+      } catch (error) {
+        console.error(`[Moflix] ${video.src}: ${error.message}`);
+        return [];
+      }
+    }));
+    return [].concat(...streams);
+  } catch (error) {
+    console.error(`[Moflix] ${error.message}`);
+    return [];
+  }
+}
+
+if (typeof module !== "undefined") module.exports = { getStreams };
