@@ -1,7 +1,7 @@
 {
-  "name": "German Providers",
-  "version": "3.0.2",
-  "description": "Ausgewählte deutsche Nuvio-Provider",
+  "name": "Deutsche Film- und Serienanbieter",
+  "version": "1.0.0",
+  "description": "Deutsche Film- und Serienanbieter für Nuvio",
   "author": "GermanProviders",
   "icon": "https://raw.githubusercontent.com/Bnyro/GermanProviders/master/icon.png",
   "scrapers": [

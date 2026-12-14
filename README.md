@@ -1,6 +1,6 @@
-# German Providers for Nuvio
+# Deutsche Film- und Serienanbieter
 
-Nuvio-Provider für die angefragten deutschsprachigen Anime-, Film- und Serienquellen.
+Nuvio-Provider für deutschsprachige Anime-, Film- und Serienquellen.
 
 ## Manifest URL
 
