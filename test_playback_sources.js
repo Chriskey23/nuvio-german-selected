@@ -42,6 +42,76 @@ async function main() {
 
   installFetch([
     {
+      match: "api.themoviedb.org/3/movie/2056785?",
+      contentType: "application/json",
+      body: JSON.stringify({ title: "Die Odyssee" })
+    },
+    {
+      match: "moflix-stream.xyz/api/v1/titles?",
+      contentType: "application/json",
+      body: JSON.stringify({ titles: [{ id: "film-1", name: "Die Odyssee" }] })
+    }
+  ]);
+  assert.deepEqual(await require("./providers/moflix").getStreams(2056785, "movie"), [],
+    "Moflix must not label a title page as an MP4 stream");
+
+  installFetch([
+    {
+      match: "api.themoviedb.org/3/movie/2056785?",
+      contentType: "application/json",
+      body: JSON.stringify({ title: "Die Odyssee" })
+    },
+    {
+      match: "einschalten.in/search?q=",
+      body: '<a href="/stream/die-odyssee">Die Odyssee</a>'
+    },
+    {
+      match: "einschalten.in/stream/die-odyssee",
+      body: '<iframe src="https://host.example/embed/die-odyssee"></iframe>'
+    }
+  ]);
+  assert.deepEqual(await require("./providers/einschaltenin").getStreams(2056785, "movie"), [],
+    "Einschalten must not advertise a title page or hoster embed as an MP4 stream");
+
+  installFetch([
+    {
+      match: "api.themoviedb.org/3/movie/2056785?",
+      contentType: "application/json",
+      body: JSON.stringify({ title: "Die Odyssee" })
+    },
+    {
+      match: "moflix-stream.xyz/api/v1/titles?",
+      contentType: "application/json",
+      body: JSON.stringify({ titles: [{ id: "film-1", name: "Die Odyssee", streams: ["https://cdn.example/odyssey.m3u8"] }] })
+    }
+  ]);
+  const moflixDirect = await require("./providers/moflix").getStreams(2056785, "movie");
+  assert.equal(moflixDirect.length, 1, "Moflix should retain actual direct media URLs");
+  assert.equal(moflixDirect[0].url, "https://cdn.example/odyssey.m3u8");
+  assert.equal(moflixDirect[0].format, "m3u8");
+
+  installFetch([
+    {
+      match: "api.themoviedb.org/3/movie/2056785?",
+      contentType: "application/json",
+      body: JSON.stringify({ title: "Die Odyssee" })
+    },
+    {
+      match: "einschalten.in/search?q=",
+      body: '<a href="/stream/die-odyssee">Die Odyssee</a>'
+    },
+    {
+      match: "einschalten.in/stream/die-odyssee",
+      body: '<video src="https://cdn.example/odyssey.mp4"></video>'
+    }
+  ]);
+  const einschaltenDirect = await require("./providers/einschaltenin").getStreams(2056785, "movie");
+  assert.equal(einschaltenDirect.length, 1, "Einschalten should extract direct media from a title page");
+  assert.equal(einschaltenDirect[0].url, "https://cdn.example/odyssey.mp4");
+  assert.equal(einschaltenDirect[0].format, "mp4");
+
+  installFetch([
+    {
       match: "api.themoviedb.org/3/tv/30984?",
       contentType: "application/json",
       body: JSON.stringify({ name: "My Hero Academia" })
