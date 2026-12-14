@@ -51,8 +51,8 @@ function titleScore(item, metadata) {
   if (!candidate) return 0;
   let score = 0;
   for (const title of metadata.titles.map(normalized)) {
-    if (candidate === title) score = Math.max(score, 3);
-    else if (title.length > 3 && (candidate.includes(title) || title.includes(candidate))) score = Math.max(score, 1);
+    if (candidate === title) score = Math.max(score, 100);
+    else if (title.length > 3 && (candidate.includes(title) || title.includes(candidate))) score = Math.max(score, 10);
   }
   const itemYear = Number(String(item.release_date || item.year || "").slice(0, 4));
   if (itemYear && metadata.year) {
@@ -64,7 +64,7 @@ function titleScore(item, metadata) {
 
 async function findTitle(metadata) {
   let best = null;
-  let bestScore = 2;
+  let bestScore = 9;
   for (const query of metadata.titles) {
     const search = await getJson(`${BASE}/api/v1/search/${encodeURIComponent(query)}?loader=searchPage`);
     for (const item of Array.isArray(search.results) ? search.results : []) {
@@ -75,7 +75,7 @@ async function findTitle(metadata) {
         bestScore = score;
       }
     }
-    if (bestScore === 5) break;
+    if (bestScore >= 100) break;
   }
   return best;
 }
