@@ -1,6 +1,5 @@
 "use strict";
 const CryptoJS = require("crypto-js");
-const TMDB_API_KEY = "439c478a771f35c05022f9feabcca01c";
 const BASE = "https://moflix-stream.xyz";
 const HEADERS = {
   "User-Agent": "Mozilla/5.0 (X11; Linux x86_64; rv:158.0) Gecko/20100101 Firefox/158.0",
@@ -13,10 +12,27 @@ async function getJson(url, headers = {}) {
   return response.json();
 }
 
-async function getTitle(tmdbId, mediaType) {
-  const type = mediaType === "movie" || mediaType === "film" ? "movie" : "tv";
-  const data = await getJson(`https://api.themoviedb.org/3/${type}/${tmdbId}?api_key=${TMDB_API_KEY}&language=de-DE`);
-  return data.title || data.name || data.original_title || null;
+async function getTitleMetadata(tmdbId, isMovie) {
+  const type = isMovie ? "movie" : "tv";
+  const data = await getJson(
+    `https://api.themoviedb.org/3/${type}/${tmdbId}?api_key=${globalThis.TMDB_API_KEY}&language=de-DE&append_to_response=external_ids,translations,alternative_titles,seasons`
+  );
+  const translations = data.translations && data.translations.translations || [];
+  const english = translations.find((item) => item.iso_639_1 === "en" && item.iso_3166_1 === "US")
+    || translations.find((item) => item.iso_639_1 === "en");
+  const alternatives = data.alternative_titles && (data.alternative_titles.titles || data.alternative_titles.results) || [];
+  const title = data.title || data.name;
+  const originalTitle = data.original_title || data.original_name;
+  const englishTitle = english && english.data && (english.data.title || english.data.name);
+  const date = data.release_date || data.first_air_date || "";
+  const titles = [title, originalTitle, englishTitle]
+    .concat(alternatives.filter((item) => item.iso_3166_1 === "DE" || item.iso_3166_1 === "AT").map((item) => item.title))
+    .filter((item, index, all) => item && all.indexOf(item) === index);
+  return {
+    title,
+    titles,
+    year: date ? Number(date.slice(0, 4)) : null
+  };
 }
 
 function normalized(value) {
@@ -25,26 +41,49 @@ function normalized(value) {
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
     .replace(/ß/g, "ss")
+    .replace(/&/g, " and ")
     .replace(/[^a-z0-9]+/g, " ")
     .trim();
 }
 
-function pickTitle(results, title) {
-  const wanted = normalized(title);
-  const titles = (Array.isArray(results) ? results : []).filter((item) =>
-    item && item.model_type === "title" && item.id != null && item.name
-  );
-  return titles.find((item) => normalized(item.name) === wanted)
-    || titles.find((item) => {
-      const candidate = normalized(item.name);
-      return candidate.length > 3 && (candidate.includes(wanted) || wanted.includes(candidate));
-    })
-    || null;
+function titleScore(item, metadata) {
+  const candidate = normalized(item.name);
+  if (!candidate) return 0;
+  let score = 0;
+  for (const title of metadata.titles.map(normalized)) {
+    if (candidate === title) score = Math.max(score, 3);
+    else if (title.length > 3 && (candidate.includes(title) || title.includes(candidate))) score = Math.max(score, 1);
+  }
+  const itemYear = Number(String(item.release_date || item.year || "").slice(0, 4));
+  if (itemYear && metadata.year) {
+    const difference = Math.abs(itemYear - metadata.year);
+    score += difference === 0 ? 2 : difference === 1 ? 1 : -2;
+  }
+  return score;
+}
+
+async function findTitle(metadata) {
+  let best = null;
+  let bestScore = 2;
+  for (const query of metadata.titles) {
+    const search = await getJson(`${BASE}/api/v1/search/${encodeURIComponent(query)}?loader=searchPage`);
+    for (const item of Array.isArray(search.results) ? search.results : []) {
+      if (!item || item.model_type !== "title" || item.id == null || !item.name) continue;
+      const score = titleScore(item, metadata);
+      if (score > bestScore) {
+        best = item;
+        bestScore = score;
+      }
+    }
+    if (bestScore === 5) break;
+  }
+  return best;
 }
 
 function getMediaFormat(value) {
   try {
     const pathname = new URL(value).pathname;
+    if (/\/hls(?:\/|$)/i.test(pathname) || /(?:\.m3u8|\/master\.txt)$/i.test(pathname)) return "m3u8";
     const match = pathname.match(/\.(m3u8|mp4|mpd)$/i);
     return match ? match[1].toLowerCase() : null;
   } catch {
@@ -58,7 +97,7 @@ function mediaUrls(value, baseUrl) {
     .replace(/\\u0026/gi, "&")
     .replace(/&amp;/gi, "&");
   const candidates = [];
-  const regex = /(?:https?:)?\/\/[^"'\\\s<>]+?\.(?:m3u8|mp4|mpd)(?:[?#][^"'\\\s<>]*)?/gi;
+  const regex = /(?:https?:)?\/\/[^"'\\\s<>]+?(?:\.(?:m3u8|mp4|mpd)|\/master\.txt)(?:[?#][^"'\\\s<>]*)?/gi;
   let match;
   while ((match = regex.exec(source)) !== null) {
     let url = match[0];
@@ -66,7 +105,7 @@ function mediaUrls(value, baseUrl) {
     if (!getMediaFormat(url) || candidates.includes(url)) continue;
     candidates.push(url);
   }
-  const relativeRegex = /(?:src|file)\s*[:=]\s*["'](\/[^"']+\.(?:m3u8|mp4|mpd)(?:[?#][^"']*)?)["']/gi;
+  const relativeRegex = /(?:src|file)\s*[:=]\s*["'](\/[^"']+(?:\.(?:m3u8|mp4|mpd)|\/master\.txt)(?:[?#][^"']*)?)["']/gi;
   while ((match = relativeRegex.exec(source)) !== null) {
     const url = new URL(match[1], baseUrl).href;
     if (getMediaFormat(url) && !candidates.includes(url)) candidates.push(url);
@@ -99,15 +138,19 @@ function extractQuality(value) {
 }
 
 function streamResult(url, title, video, referer, host) {
+  try {
+    if (!["http:", "https:"].includes(new URL(url).protocol)) return null;
+  } catch {
+    return null;
+  }
   const format = getMediaFormat(url);
-  if (!format) return null;
   const quality = extractQuality(video.quality || url);
   return {
     name: host ? `Moflix • ${host}` : "Moflix",
     title: `${title} • ${quality} • Moflix`,
     url,
-    quality: `${quality} • ${format.toUpperCase()}`,
-    format,
+    quality: format ? `${quality} • ${format.toUpperCase()}` : quality,
+    ...(format ? { format } : {}),
     language: "Deutsch",
     headers: { ...HEADERS, Referer: referer }
   };
@@ -129,12 +172,6 @@ function concatBytes(first, second) {
   result.set(first);
   result.set(second, first.length);
   return result;
-}
-
-async function fetchEmbed(url, referer) {
-  const response = await fetch(url, { headers: { ...HEADERS, Referer: referer } });
-  if (!response.ok) throw new Error(`Embed returned HTTP ${response.status}`);
-  return { html: await response.text(), finalUrl: response.url || url };
 }
 
 async function resolveVidStack(url, title, video) {
@@ -189,6 +226,7 @@ async function resolveByseSX(url, title, video) {
         ...HEADERS,
         Accept: "*/*",
         "Accept-Language": "en-US,en;q=0.5",
+        Priority: "u=1, i",
         Referer: frameUrl,
         "X-Embed-Parent": url
       }
@@ -237,26 +275,78 @@ async function resolveEmbed(url, title, video) {
   if (host === "moflix-stream.click") {
     embedUrl = url.replace(/\/(d|download|file|f)\//i, "/v/");
   }
-  const { html, finalUrl } = await fetchEmbed(embedUrl, `${BASE}/`);
+  const { html, finalUrl } = await fetchEmbed(embedUrl, `${BASE}/`, host === "moflix-stream.click");
   const decoded = unpack(html) || "";
-  const sources = `${decoded}\n${html}`;
+  const scripts = (html.match(/<script[^>]*>[\s\S]*?<\/script>/gi) || [])
+    .map((script) => script.replace(/^<script[^>]*>|<\/script>$/gi, ""));
+  const jwScript = scripts.find((script) => script.includes("sources:")) || "";
   const results = [];
-  for (const mediaUrl of mediaUrls(sources, finalUrl)) {
-    const result = streamResult(mediaUrl, title, video, finalUrl, host);
-    if (result && !results.some((item) => item.url === result.url)) results.push(result);
+  const extracted = mediaUrls(`${decoded}\n${html}`, finalUrl)
+    .map((mediaUrl) => ({ url: mediaUrl, quality: "Auto" }))
+    .concat(jwplayer(jwScript, finalUrl));
+  for (const { url: mediaUrl, quality: sourceQuality } of extracted) {
+    const sourceVideo = sourceQuality && sourceQuality !== "Auto" ? { ...video, quality: sourceQuality } : video;
+    const result = streamResult(mediaUrl, title, sourceVideo, finalUrl, host);
+    if (result) {
+      if (!results.some((item) => item.url === result.url)) results.push(result);
+    }
   }
   return results;
+}
+
+function jwplayer(script, baseUrl) {
+  const fixUrl = (value) => {
+    const url = String(value || "").replace(/\\\//g, "/");
+    if (/^https?:/i.test(url)) return url;
+    if (url.startsWith("//")) return `https:${url}`;
+    const origin = new URL(baseUrl).origin;
+    return url.startsWith("/") ? `${origin}${url}` : `${origin}/${url}`;
+  };
+  const sources = [];
+  const sourcePattern = /"?sources"?:\s*(\[.*?\])/g;
+  let match;
+  while ((match = sourcePattern.exec(script)) !== null) {
+    try {
+      const items = JSON.parse(match[1].replace(/"?(file|label|type)"?\s*:/g, '"$1":').replace(/'/g, '"'));
+      for (const item of items) {
+        if (item.file) sources.push({
+          url: fixUrl(item.file),
+          quality: extractQuality(item.label || item.file)
+        });
+      }
+    } catch {}
+  }
+  if (!sources.length) {
+    const urlPattern = /[:=]\s*"([^"\s]+(?:\.m3u8|\/master\.txt)[^"\s]*)/g;
+    while ((match = urlPattern.exec(script)) !== null) {
+      sources.push({ url: fixUrl(match[1]), quality: "Auto" });
+    }
+  }
+  return sources;
+}
+
+async function fetchEmbed(url, referer, vidhidepro = false) {
+  const headers = { ...HEADERS, Referer: referer };
+  if (vidhidepro) {
+    Object.assign(headers, {
+      "Sec-Fetch-Dest": "empty",
+      "Sec-Fetch-Mode": "cors",
+      "Sec-Fetch-Site": "cross-site",
+      Origin: new URL(url).origin
+    });
+  }
+  const response = await fetch(url, { headers });
+  if (!response.ok) throw new Error(`Embed returned HTTP ${response.status}`);
+  return { html: await response.text(), finalUrl: response.url || url };
 }
 
 async function getStreams(tmdbId, mediaType, season, episode) {
   try {
     const isMovie = mediaType === "movie" || mediaType === "film";
     if (!isMovie && (season == null || episode == null)) return [];
-    const title = await getTitle(tmdbId, mediaType);
-    if (!title) return [];
-
-    const search = await getJson(`${BASE}/api/v1/search/${encodeURIComponent(title)}?loader=searchPage`);
-    const match = pickTitle(search.results, title);
+    const metadata = await getTitleMetadata(tmdbId, isMovie);
+    if (!metadata.titles.length) return [];
+    const match = await findTitle(metadata);
     if (!match) return [];
 
     const details = await getJson(`${BASE}/api/v1/titles/${encodeURIComponent(match.id)}?loader=titlePage`);
@@ -280,7 +370,7 @@ async function getStreams(tmdbId, mediaType, season, episode) {
       : [];
     const streams = await Promise.all(fullVideos.map(async (video) => {
       try {
-        return await resolveEmbed(new URL(video.src, `${BASE}/`).href, item.name || title, video);
+        return await resolveEmbed(new URL(video.src, `${BASE}/`).href, item.name || metadata.title, video);
       } catch (error) {
         console.error(`[Moflix] ${video.src}: ${error.message}`);
         return [];

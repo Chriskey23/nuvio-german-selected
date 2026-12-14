@@ -1,5 +1,6 @@
 "use strict";
 const assert = require("node:assert/strict");
+globalThis.TMDB_API_KEY = "test-key";
 
 function installFetch(responses) {
   const calls = [];
@@ -73,6 +74,55 @@ async function main() {
   assert.equal(moflixMovie[0].format, "m3u8");
   assert.equal(moflixMovie[0].quality, "1080p • M3U8");
 
+  installFetch([
+    {
+      match: "api.themoviedb.org/3/movie/2056786?",
+      contentType: "application/json",
+      body: JSON.stringify({
+        title: "Die vergessene Reise",
+        original_title: "The Forgotten Journey",
+        release_date: "2024-01-01",
+        translations: {
+          translations: [{
+            iso_639_1: "en",
+            iso_3166_1: "US",
+            data: { title: "The Forgotten Journey" }
+          }]
+        },
+        alternative_titles: { titles: [{ iso_3166_1: "DE", title: "Aufbruch" }] }
+      })
+    },
+    {
+      match: "/api/v1/search/Die%20vergessene%20Reise?loader=searchPage",
+      contentType: "application/json",
+      body: JSON.stringify({
+        results: [{ id: "wrong", name: "Eine andere Reise", release_date: "2024-01-01", model_type: "title" }]
+      })
+    },
+    {
+      match: "/api/v1/search/The%20Forgotten%20Journey?loader=searchPage",
+      contentType: "application/json",
+      body: JSON.stringify({
+        results: [{ id: "right", name: "The Forgotten Journey", release_date: "2024-01-01", model_type: "title" }]
+      })
+    },
+    {
+      match: "/api/v1/titles/right?loader=titlePage",
+      contentType: "application/json",
+      body: JSON.stringify({
+        title: {
+          id: "right",
+          name: "The Forgotten Journey",
+          is_series: false,
+          videos: [{ category: "full", src: "https://cdn.example/forgotten-journey.m3u8" }]
+        }
+      })
+    }
+  ]);
+  const moflixAlternateTitle = await require("./providers/moflix").getStreams(2056786, "movie");
+  assert.equal(moflixAlternateTitle.length, 1, "Moflix should match titles using TMDB original and translated titles");
+  assert.equal(moflixAlternateTitle[0].url, "https://cdn.example/forgotten-journey.m3u8");
+
   const CryptoJS = require("crypto-js");
   const encryptedVidStack = CryptoJS.AES.encrypt(
     JSON.stringify({ source: "https://cdn.example/episode.mp4" }),
@@ -137,13 +187,14 @@ async function main() {
     },
     {
       match: "moflix-stream.click/v/video-key",
-      body: '<script>const file="https://cdn.example/odyssey-1080p.mp4"</script>'
+      body: '<script>player.setup({sources:[{file:"/hls/playlist?token=abc",label:"1080p"}]})</script>'
     }
   ]);
   const moflixClick = await require("./providers/moflix").getStreams(2056785, "movie");
   assert.equal(moflixClick.length, 1, "Moflix should resolve its registered VidHidePro source");
-  assert.equal(moflixClick[0].url, "https://cdn.example/odyssey-1080p.mp4");
-  assert.equal(moflixClick[0].quality, "1080p • MP4");
+  assert.equal(moflixClick[0].url, "https://moflix-stream.click/hls/playlist?token=abc");
+  assert.equal(moflixClick[0].quality, "1080p • M3U8");
+  assert.equal(moflixClick[0].format, "m3u8");
 
   const { webcrypto } = require("node:crypto");
   const byseKey = webcrypto.getRandomValues(new Uint8Array(32));

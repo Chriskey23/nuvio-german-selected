@@ -61,7 +61,7 @@
       "id": "moflix",
       "name": "Moflix",
       "supportedTypes": ["movie", "tv"],
-      "version": "1.0.3",
+      "version": "1.0.4",
       "filename": "providers/moflix.js",
       "src": "./providers/moflix.js"
     },
