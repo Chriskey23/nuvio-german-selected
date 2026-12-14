@@ -30,3 +30,4 @@ MegaKino, StreamKiste, Einschalten, Cine, Kkiste, Xcine und GetMoviez.
 - AniWorld, SerienStream, Movie2k, FilmPalast, KinoKing, Filmo und MegaKino verwenden jetzt die funktionierenden Provider-Bundles aus der Originalversion 1.0.9. Diese Bundles stehen unter GPL-3.0-or-later; siehe `LICENSE`.
 - Moflix und Einschalten geben Titelseiten nicht länger fälschlich als MP4 aus; sie liefern nur noch erkannte direkte Mediendateien.
 - Moflix verwendet seine titel- und episodenbezogenen API-Endpunkte und löst unterstützte VidStack- und VidHidePro-Quellen auf.
+- Neu aufgenommen: FilmFrei24, FlixiTV, HDFilme, HuhuTo, IPTV-Org, KellerKino, Netzkino und PlutoTV.

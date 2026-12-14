@@ -9,6 +9,8 @@ const expectedIds = [
   "burningseries", "moflix", "kinoger", "movie2k", "filmpalast", "kinoking",
   "flixfilmplus", "filmo", "aether", "megakino", "streamkiste", "einschalten",
   "cine", "kkiste", "xcine", "getmoviez"
+  , "filmfrei24", "flixitv", "hdfilme", "huhuto", "iptvorg",
+  "kellerkino", "netzkino", "plutotv"
 ];
 const ids = manifest.scrapers.map((scraper) => scraper.id);
 
@@ -22,7 +24,7 @@ for (const scraper of manifest.scrapers) {
   assert.match(scraper.version, /^\d+\.\d+\.\d+$/, `${scraper.id} version must be semver`);
   assert.ok(scraper.supportedTypes.length > 0, `${scraper.id} must support at least one media type`);
   assert.ok(
-    scraper.supportedTypes.every((type) => type === "movie" || type === "tv"),
+    scraper.supportedTypes.every((type) => type === "movie" || type === "tv" || type === "live"),
     `${scraper.id} has unsupported media types`
   );
   assert.equal(typeof require(providerPath).getStreams, "function", `${scraper.id} must export getStreams`);

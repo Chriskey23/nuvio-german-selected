@@ -4,7 +4,7 @@
   "description": "Vollständiges deutsches Provider-Repository für die **Nuvio App**, umgeschrieben aus dem CloudStream-Repository `Bnyro/GermanProviders`.",
   "main": "build.js",
   "scripts": {
-    "test": "node test_manifest.js && node test_playback_sources.js && node test_overlapping_provider_endpoints.js"
+    "test": "node test_manifest.js && node test_playback_sources.js && node test_overlapping_provider_endpoints.js && node test_new_providers.js"
   },
   "repository": {
     "type": "git",

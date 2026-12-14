@@ -1,6 +1,6 @@
 {
   "name": "Deutsche Film- und Serienanbieter",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Deutsche Film- und Serienanbieter für Nuvio",
   "author": "GermanProviders",
   "icon": "https://raw.githubusercontent.com/Bnyro/GermanProviders/master/icon.png",
@@ -186,6 +186,86 @@
       "version": "1.0.1",
       "filename": "providers/getmoviez.js",
       "src": "./providers/getmoviez.js"
+    },
+    {
+      "id": "filmfrei24",
+      "name": "FilmFrei24",
+      "supportedTypes": ["movie"],
+      "contentLanguage": ["de"],
+      "formats": ["m3u8", "mp4"],
+      "version": "1.0.9",
+      "filename": "providers/filmfrei24.js",
+      "src": "./providers/filmfrei24.js"
+    },
+    {
+      "id": "flixitv",
+      "name": "FlixiTV",
+      "supportedTypes": ["movie", "tv"],
+      "contentLanguage": ["de"],
+      "formats": ["m3u8", "mp4"],
+      "version": "1.0.9",
+      "filename": "providers/flixitv.js",
+      "src": "./providers/flixitv.js"
+    },
+    {
+      "id": "hdfilme",
+      "name": "HDFilme",
+      "supportedTypes": ["movie"],
+      "contentLanguage": ["de"],
+      "formats": ["m3u8", "mp4"],
+      "version": "1.0.9",
+      "filename": "providers/hdfilme.js",
+      "src": "./providers/hdfilme.js"
+    },
+    {
+      "id": "huhuto",
+      "name": "HuhuTo",
+      "supportedTypes": ["movie", "tv", "live"],
+      "contentLanguage": ["de"],
+      "formats": ["m3u8", "mp4"],
+      "version": "1.0.9",
+      "filename": "providers/huhuto.js",
+      "src": "./providers/huhuto.js"
+    },
+    {
+      "id": "iptvorg",
+      "name": "IPTV-Org",
+      "supportedTypes": ["live", "tv"],
+      "contentLanguage": ["de"],
+      "formats": ["m3u8", "mp4"],
+      "version": "1.0.9",
+      "filename": "providers/iptvorg.js",
+      "src": "./providers/iptvorg.js"
+    },
+    {
+      "id": "kellerkino",
+      "name": "KellerKino",
+      "supportedTypes": ["movie"],
+      "contentLanguage": ["de"],
+      "formats": ["m3u8", "mp4"],
+      "version": "1.0.9",
+      "filename": "providers/kellerkino.js",
+      "src": "./providers/kellerkino.js"
+    },
+    {
+      "id": "netzkino",
+      "name": "Netzkino",
+      "supportedTypes": ["movie"],
+      "contentLanguage": ["de"],
+      "formats": ["mp4"],
+      "version": "1.0.9",
+      "filename": "providers/netzkino.js",
+      "src": "./providers/netzkino.js"
+    },
+    {
+      "id": "plutotv",
+      "name": "PlutoTV",
+      "supportedTypes": ["movie", "tv", "live"],
+      "contentLanguage": ["de"],
+      "formats": ["m3u8", "mpd"],
+      "version": "1.0.9",
+      "filename": "providers/plutotv.js",
+      "src": "./providers/plutotv.js"
     }
   ]
 }
