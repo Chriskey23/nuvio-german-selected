@@ -279,7 +279,7 @@ async function resolveEmbed(url, title, video) {
   const decoded = unpack(html) || "";
   const scripts = (html.match(/<script[^>]*>[\s\S]*?<\/script>/gi) || [])
     .map((script) => script.replace(/^<script[^>]*>|<\/script>$/gi, ""));
-  const jwScript = scripts.find((script) => script.includes("sources:")) || "";
+  const jwScript = decoded || scripts.find((script) => script.includes("sources:")) || "";
   const results = [];
   const extracted = mediaUrls(`${decoded}\n${html}`, finalUrl)
     .map((mediaUrl) => ({ url: mediaUrl, quality: "Auto" }))

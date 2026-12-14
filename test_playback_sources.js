@@ -226,6 +226,39 @@ async function main() {
   assert.equal(moflixClick[0].quality, "1080p • M3U8");
   assert.equal(moflixClick[0].format, "m3u8");
 
+  installFetch([
+    {
+      match: "api.themoviedb.org/3/movie/2056785?",
+      contentType: "application/json",
+      body: JSON.stringify({ title: "Die Odyssee" })
+    },
+    {
+      match: "moflix-stream.xyz/api/v1/search/Die%20Odyssee?loader=searchPage",
+      contentType: "application/json",
+      body: JSON.stringify({ results: [{ id: 17, name: "Die Odyssee", model_type: "title" }] })
+    },
+    {
+      match: "moflix-stream.xyz/api/v1/titles/17?loader=titlePage",
+      contentType: "application/json",
+      body: JSON.stringify({
+        title: {
+          id: 17,
+          name: "Die Odyssee",
+          is_series: false,
+          videos: [{ category: "full", src: "https://moflix-stream.click/f/packed-video", quality: "Auto" }]
+        }
+      })
+    },
+    {
+      match: "moflix-stream.click/v/packed-video",
+      body: `<script>eval(function(p,a,c,k,e,d){return p}('0:[{1:"https://cdn.example/video?token=abc",2:"720p"}]',36,3,'sources|file|label'.split('|'),0,{}))</script>`
+    }
+  ]);
+  const moflixPackedClick = await require("./providers/moflix").getStreams(2056785, "movie");
+  assert.equal(moflixPackedClick.length, 1, "Moflix should parse unpacked VidHidePro JWPlayer sources without file extensions");
+  assert.equal(moflixPackedClick[0].url, "https://cdn.example/video?token=abc");
+  assert.equal(moflixPackedClick[0].quality, "720p");
+
   const { webcrypto } = require("node:crypto");
   const byseKey = webcrypto.getRandomValues(new Uint8Array(32));
   const byseIv = webcrypto.getRandomValues(new Uint8Array(12));
