@@ -27,3 +27,4 @@ MegaKino, StreamKiste, Einschalten, Cine, Kkiste, Xcine und GetMoviez.
 - AnimeToast liefert Auflösung und Laufzeit nur, wenn diese Werte aus der Medien-URL beziehungsweise Episodenseite ableitbar sind. AnimeLoads, AnimeBase, FlixFilmPlus, StreamKiste und GetMoviez geben Episoden-/Titelseiten oder Hoster-Embeds nicht mehr als Streams aus.
 - Domains können sich ändern; MegaKino und Xcine sind auf die angegebenen Domains eingestellt.
 - Provider-Versionen starten bei `1.0.0`. Bei jeder späteren Änderung eines Providers wird dessen Version mindestens um die Patch-Stufe erhöht; neue kompatible Funktionen erhöhen Minor, inkompatible Änderungen Major.
+- AniWorld, SerienStream, Movie2k, FilmPalast, KinoKing, Filmo und MegaKino verwenden jetzt die funktionierenden Provider-Bundles aus der Originalversion 1.0.9. Diese Bundles stehen unter GPL-3.0-or-later; siehe `LICENSE`.

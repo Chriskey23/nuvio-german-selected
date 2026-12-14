@@ -1,6 +1,6 @@
 {
   "name": "German Providers",
-  "version": "3.0.1",
+  "version": "3.0.2",
   "description": "Ausgewählte deutsche Nuvio-Provider",
   "author": "GermanProviders",
   "icon": "https://raw.githubusercontent.com/Bnyro/GermanProviders/master/icon.png",
@@ -8,8 +8,10 @@
     {
       "id": "aniworld",
       "name": "AniWorld",
-      "supportedTypes": ["tv"],
-      "version": "1.0.0",
+      "supportedTypes": ["tv", "movie"],
+      "contentLanguage": ["de"],
+      "formats": ["m3u8", "mp4"],
+      "version": "1.0.9",
       "filename": "providers/aniworld.js",
       "src": "./providers/aniworld.js"
     },
@@ -25,7 +27,9 @@
       "id": "serienstream",
       "name": "SerienStream",
       "supportedTypes": ["tv"],
-      "version": "1.0.0",
+      "contentLanguage": ["de"],
+      "formats": ["m3u8", "mp4"],
+      "version": "1.0.9",
       "filename": "providers/serienstream.js",
       "src": "./providers/serienstream.js"
     },
@@ -73,7 +77,9 @@
       "id": "movie2k",
       "name": "Movie2k",
       "supportedTypes": ["movie", "tv"],
-      "version": "1.0.5",
+      "contentLanguage": ["de"],
+      "formats": ["m3u8", "mp4"],
+      "version": "1.0.9",
       "filename": "providers/movie2k.js",
       "src": "./providers/movie2k.js"
     },
@@ -81,15 +87,19 @@
       "id": "filmpalast",
       "name": "FilmPalast",
       "supportedTypes": ["movie", "tv"],
-      "version": "1.0.0",
+      "contentLanguage": ["de"],
+      "formats": ["m3u8", "mp4"],
+      "version": "1.0.9",
       "filename": "providers/filmpalast.js",
       "src": "./providers/filmpalast.js"
     },
     {
       "id": "kinoking",
       "name": "KinoKing",
-      "supportedTypes": ["movie", "tv"],
-      "version": "1.0.0",
+      "supportedTypes": ["tv"],
+      "contentLanguage": ["de"],
+      "formats": ["m3u8", "mp4"],
+      "version": "1.0.9",
       "filename": "providers/kinoking.js",
       "src": "./providers/kinoking.js"
     },
@@ -105,7 +115,9 @@
       "id": "filmo",
       "name": "Filmo",
       "supportedTypes": ["movie"],
-      "version": "1.0.1",
+      "contentLanguage": ["de"],
+      "formats": ["m3u8", "mp4"],
+      "version": "1.0.9",
       "filename": "providers/filmo.js",
       "src": "./providers/filmo.js"
     },
@@ -121,7 +133,9 @@
       "id": "megakino",
       "name": "MegaKino",
       "supportedTypes": ["movie", "tv"],
-      "version": "1.0.1",
+      "contentLanguage": ["de"],
+      "formats": ["m3u8", "mp4"],
+      "version": "1.0.9",
       "filename": "providers/megakino.js",
       "src": "./providers/megakino.js"
     },
