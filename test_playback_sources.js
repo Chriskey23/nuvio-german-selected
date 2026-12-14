@@ -98,7 +98,7 @@ async function main() {
     {
       match: "moflix-stream.xyz/api/v1/titles/series-9/seasons/3/episodes/9?loader=episodePage",
       contentType: "application/json",
-      body: JSON.stringify({ episode: { videos: [{ category: "full", src: "https://moflix.upns.xyz/e/episode-hash", quality: "720p" }] } })
+      body: JSON.stringify({ episode: { videos: [{ category: "full", src: "https://moflix.upns.xyz/embed#play/episode-hash", quality: "720p" }] } })
     },
     {
       match: "moflix.upns.xyz/api/v1/video?id=episode-hash",
@@ -144,6 +144,61 @@ async function main() {
   assert.equal(moflixClick.length, 1, "Moflix should resolve its registered VidHidePro source");
   assert.equal(moflixClick[0].url, "https://cdn.example/odyssey-1080p.mp4");
   assert.equal(moflixClick[0].quality, "1080p • MP4");
+
+  const { webcrypto } = require("node:crypto");
+  const byseKey = webcrypto.getRandomValues(new Uint8Array(32));
+  const byseIv = webcrypto.getRandomValues(new Uint8Array(12));
+  const byseBase64Url = (bytes) => Buffer.from(bytes).toString("base64url");
+  const byseCryptoKey = await webcrypto.subtle.importKey("raw", byseKey, { name: "AES-GCM" }, false, ["encrypt"]);
+  const bysePayload = new Uint8Array(await webcrypto.subtle.encrypt(
+    { name: "AES-GCM", iv: byseIv },
+    byseCryptoKey,
+    new TextEncoder().encode(JSON.stringify({ sources: [{ url: "https://cdn.example/odyssey-byse.m3u8" }] }))
+  ));
+  installFetch([
+    {
+      match: "api.themoviedb.org/3/movie/2056785?",
+      contentType: "application/json",
+      body: JSON.stringify({ title: "Die Odyssee" })
+    },
+    {
+      match: "moflix-stream.xyz/api/v1/search/Die%20Odyssee?loader=searchPage",
+      contentType: "application/json",
+      body: JSON.stringify({ results: [{ id: 17, name: "Die Odyssee", model_type: "title" }] })
+    },
+    {
+      match: "moflix-stream.xyz/api/v1/titles/17?loader=titlePage",
+      contentType: "application/json",
+      body: JSON.stringify({
+        title: {
+          id: 17,
+          name: "Die Odyssee",
+          is_series: false,
+          videos: [{ category: "full", src: "https://moflix-stream.link/embed/byse-video", quality: "1080p" }]
+        }
+      })
+    },
+    {
+      match: "moflix-stream.link/api/videos/byse-video/embed/details",
+      contentType: "application/json",
+      body: JSON.stringify({ embed_frame_url: "https://frame.example/embed/frame-video" })
+    },
+    {
+      match: "frame.example/api/videos/frame-video/embed/playback",
+      contentType: "application/json",
+      body: JSON.stringify({
+        playback: {
+          key_parts: [byseBase64Url(byseKey.slice(0, 16)), byseBase64Url(byseKey.slice(16))],
+          iv: byseBase64Url(byseIv),
+          payload: byseBase64Url(bysePayload)
+        }
+      })
+    }
+  ]);
+  const moflixByse = await require("./providers/moflix").getStreams(2056785, "movie");
+  assert.equal(moflixByse.length, 1, "Moflix should resolve its registered ByseSX source");
+  assert.equal(moflixByse[0].url, "https://cdn.example/odyssey-byse.m3u8");
+  assert.equal(moflixByse[0].format, "m3u8");
 
   installFetch([
     {
